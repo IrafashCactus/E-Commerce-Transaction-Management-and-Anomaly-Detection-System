@@ -15,20 +15,26 @@ Olist Brazilian E-Commerce Public Dataset (Kaggle).
 *   **Details:** See `data/dataset_card.md` for quality checks and schema details.
 
 ## 3. Phase I – Business Process Modeling
-*   **Process Modeled:** Order Fulfillment and Anomaly Flagging Process (To-Be design).
-*   **Modeling Tool:** draw.io (diagrams.net).
-*   **Published Diagram Link:** [INSERT YOUR PUBLIC DRAW.IO LINK HERE]
-*   **Supporting Explanation:** [Link to `docs/business_process/business_process_explanation.pdf`]
+*   **Process Modeled:** Order Fulfillment and Anomaly Flagging Process
+*   **Modeling Tool:** draw.io (diagrams.net)
+*   **Published Diagram Link:** [https://viewer.diagrams.net/?tags=%7B%7D&lightbox=1&highlight=0000ff&edit=_blank&layers=1&nav=1&dark=auto#G12EL9N68xYNtwxG_dfGqb85h9q2TqcYqm](https://viewer.diagrams.net/?tags=%7B%7D&lightbox=1&highlight=0000ff&edit=_blank&layers=1&nav=1&dark=auto#G12EL9N68xYNtwxG_dfGqb85h9q2TqcYqm)
+*   **Supporting Explanation:** [docs/business_process/business_process_explanation.pdf](docs/business_process/business_process_explanation.pdf)
 
-## 4. Planned Database & PL/SQL Features
+## 4. Phase II – Data Normalization & Design
+*   **Dataset Card:** [data/dataset_card.md](data/dataset_card.md)
+*   **Normalization Walkthrough:** [docs/design/normalization.md](docs/design/normalization.md)
+*   **Data Dictionary:** [docs/design/data_dictionary.md](docs/design/data_dictionary.md)
+*   **ERD Diagram:** [docs/design/erd.png](docs/design/erd.png)
+
+## 5. Planned Database & PL/SQL Features
 *   **Database:** 11 tables in 3NF (e.g., `orders`, `payments`, `order_items`, `anomaly_flags`, `audit_log`).
 *   **PL/SQL Package:** `anomaly_pkg` containing detection functions, cursor-based batch jobs, and hold/release procedures.
 *   **Triggers:** Enforce data integrity (e.g., blocking negative payments) and write to the `audit_log`.
 
-## 5. Innovation
+## 6. Innovation
 An interactive Streamlit analytics dashboard connected live to the Oracle PDB. It displays anomaly KPIs and allows analysts to resolve flags (e.g., release or cancel held orders) by calling PL/SQL procedures.
 
-## 6. Repository Structure
+## 7. Repository Structure
 *   `data/` - Raw CSVs and dataset card.
 *   `docs/` - Phase deliverables (research, business process, normalization, data dictionary).
 *   `scripts/` - Python scripts for data quality checking.
