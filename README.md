@@ -26,15 +26,46 @@ Olist Brazilian E-Commerce Public Dataset (Kaggle).
 *   **Data Dictionary:** [docs/design/data_dictionary.md](docs/design/data_dictionary.md)
 *   **ERD Diagram:** [docs/design/erd.png](docs/design/erd.png)
 
-## 5. Planned Database & PL/SQL Features
+## 5. Phase III – Database (PDB) Creation
+*   **Database Version:** Oracle Database 26ai
+*   **PDB Name:** `ecom_pdb`
+*   **User:** `irafasha`
+*   **Proof of Creation:** [Link to PDB screenshot](docs/phase3_phase4_screenshots/pdb_connection.png)
+*   **Commands Used:** `CREATE PLUGGABLE DATABASE ecom_pdb ADMIN USER irafasha IDENTIFIED BY "***" ROLES=(DBA);`
+
+## 6. Phase IV – Tables and Data Loading
+*   **Table Creation Script:** [sql/01_create_tables.sql](sql/01_create_tables.sql)
+*   **Proof of Tables Created:** [Link to screenshot](docs/phase3_phase4_screenshots/tables_created.png)
+*   **Data Loading Method:** SQL Developer Data Import Wizard & Python (`oracledb`) for the complex `reviews` table.
+*   **Proof of Data Loaded:** [Link to screenshot](docs/phase3_phase4_screenshots/data_loaded.png)
+
+### Final Row Counts (Validated)
+| Table | Row Count |
+| :--- | :--- |
+| customers | 99,441 |
+| sellers | 3,095 |
+| products | 32,951 |
+| product_categories | 71 |
+| geolocation | 19,017 |
+| orders | 99,441 |
+| order_items | 112,650 |
+| payments | 103,886 |
+| reviews | 98,410 |
+
+### Data Loading Challenges Overcome
+*   **Geolocation:** The raw CSV had 1 million rows with duplicate zip codes. A Python script was used to aggregate by zip code before loading (reduced to 19,017 rows).
+*   **Dates:** Oracle's default date format rejected the timestamps. We used `ALTER SESSION SET NLS_DATE_FORMAT` and the `YYYY-MM-DD HH24:MI:SS` format in the import wizard.
+*   **Reviews:** The CSV had embedded newlines and blank dates. A Python script using `pandas` with `engine='python'` and a `try/except` block was used to safely load 98,410 rows.
+
+## 7. Planned Database & PL/SQL Features
 *   **Database:** 11 tables in 3NF (e.g., `orders`, `payments`, `order_items`, `anomaly_flags`, `audit_log`).
 *   **PL/SQL Package:** `anomaly_pkg` containing detection functions, cursor-based batch jobs, and hold/release procedures.
 *   **Triggers:** Enforce data integrity (e.g., blocking negative payments) and write to the `audit_log`.
 
-## 6. Innovation
+## 8. Innovation
 An interactive Streamlit analytics dashboard connected live to the Oracle PDB. It displays anomaly KPIs and allows analysts to resolve flags (e.g., release or cancel held orders) by calling PL/SQL procedures.
 
-## 7. Repository Structure
+## 8. Repository Structure
 *   `data/` - Raw CSVs and dataset card.
 *   `docs/` - Phase deliverables (research, business process, normalization, data dictionary).
 *   `scripts/` - Python scripts for data quality checking.
