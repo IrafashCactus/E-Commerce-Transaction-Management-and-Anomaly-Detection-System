@@ -18,11 +18,11 @@ CREATE OR REPLACE PACKAGE BODY anomaly_pkg AS
         END IF;
     END fn_payment_mismatch;
 
-    -- 2. Function: Check for Late Delivery
+    -- 2. Function: Check for Late Delivery (Fixed INTERVAL bug)
     FUNCTION fn_late_delivery(p_order_id VARCHAR2) RETURN NUMBER IS
         v_days NUMBER;
     BEGIN
-        SELECT delivered_customer_date - estimated_delivery_date
+        SELECT EXTRACT(DAY FROM (delivered_customer_date - estimated_delivery_date))
         INTO v_days
         FROM orders
         WHERE order_id = p_order_id
