@@ -70,16 +70,21 @@ Olist Brazilian E-Commerce Public Dataset (Kaggle).
 *   **Screenshots:** [Phase 5 Detection](docs/phase5_detection.png), [Phase 6 Trigger Block](docs/phase6_trigger_block.png)
 
 
-## 8. Planned Database & PL/SQL Features
-*   **Database:** 11 tables in 3NF (e.g., `orders`, `payments`, `order_items`, `anomaly_flags`, `audit_log`).
-*   **PL/SQL Package:** `anomaly_pkg` containing detection functions, cursor-based batch jobs, and hold/release procedures.
-*   **Triggers:** Enforce data integrity (e.g., blocking negative payments) and write to the `audit_log`.
+## 8. Phase VII – Innovation (Streamlit Dashboard)
 
-## 9. Innovation
-An interactive Streamlit analytics dashboard connected live to the Oracle PDB. It displays anomaly KPIs and allows analysts to resolve flags (e.g., release or cancel held orders) by calling PL/SQL procedures.
+**What it does:**
+An interactive web application built with **Streamlit** and **Docker** that connects live to the Oracle PDB. 
 
-## 10. Repository Structure
-*   `data/` - Raw CSVs and dataset card.
-*   `docs/` - Phase deliverables (research, business process, normalization, data dictionary).
-*   `scripts/` - Python scripts for data quality checking.
-*   `innovation/` - Streamlit app code and documentation.
+**Features:**
+*   Displays live KPIs (Total Anomalies, Audit Log Entries, Late Deliveries, Payment Mismatches).
+*   Shows a table of the most recent 20 anomalies.
+*   **Action Button:** Allows the analyst to trigger the `anomaly_pkg.run_all_detections` PL/SQL package directly from the UI.
+
+**Tool Used:** Python 3, Streamlit, Oracle `oracledb`, Docker.
+
+**How to run:**
+1. Ensure Docker Desktop is running.
+2. Open terminal in the root folder.
+3. Run: `docker-compose up --build`
+4. Open browser to `http://localhost:8501`
+*(See `innovation/README.md` for full documentation and screenshots).*
