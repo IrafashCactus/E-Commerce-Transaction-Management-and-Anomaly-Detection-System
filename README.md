@@ -57,15 +57,28 @@ Olist Brazilian E-Commerce Public Dataset (Kaggle).
 *   **Dates:** Oracle's default date format rejected the timestamps. We used `ALTER SESSION SET NLS_DATE_FORMAT` and the `YYYY-MM-DD HH24:MI:SS` format in the import wizard.
 *   **Reviews:** The CSV had embedded newlines and blank dates. A Python script using `pandas` with `engine='python'` and a `try/except` block was used to safely load 98,410 rows.
 
-## 7. Planned Database & PL/SQL Features
+## 7. Phase V & VI – PL/SQL Development & Advanced Programming
+*   **Package:** `anomaly_pkg` (Contains functions for payment mismatch, late delivery, late shipment).
+*   **Execution:** Running `anomaly_pkg.run_all_detections` found **7,461 anomalies** in the real data.
+    *   `ANOM_LATE_DELIVERY`: 6,534
+    *   `ANOM_LATE_SHIPMENT`: 617
+    *   `ANOM_PAY_MISMATCH`: 310
+*   **Triggers:** 
+    *   `trg_block_nonpos_payment`: Prevents negative payments (tested successfully).
+    *   `trg_audit_payments`: Records all payment changes in `audit_log`.
+*   **Automation:** `JOB_NIGHTLY_ANOMALY` scheduled via `DBMS_SCHEDULER` to run daily at 02:00 AM.
+*   **Screenshots:** [Phase 5 Detection](docs/phase5_detection.png), [Phase 6 Trigger Block](docs/phase6_trigger_block.png)
+
+
+## 8. Planned Database & PL/SQL Features
 *   **Database:** 11 tables in 3NF (e.g., `orders`, `payments`, `order_items`, `anomaly_flags`, `audit_log`).
 *   **PL/SQL Package:** `anomaly_pkg` containing detection functions, cursor-based batch jobs, and hold/release procedures.
 *   **Triggers:** Enforce data integrity (e.g., blocking negative payments) and write to the `audit_log`.
 
-## 8. Innovation
+## 9. Innovation
 An interactive Streamlit analytics dashboard connected live to the Oracle PDB. It displays anomaly KPIs and allows analysts to resolve flags (e.g., release or cancel held orders) by calling PL/SQL procedures.
 
-## 8. Repository Structure
+## 10. Repository Structure
 *   `data/` - Raw CSVs and dataset card.
 *   `docs/` - Phase deliverables (research, business process, normalization, data dictionary).
 *   `scripts/` - Python scripts for data quality checking.
