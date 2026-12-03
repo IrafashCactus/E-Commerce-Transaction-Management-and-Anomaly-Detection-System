@@ -18,7 +18,7 @@ Olist Brazilian E-Commerce Public Dataset (Kaggle).
 *   **Process Modeled:** Order Fulfillment and Anomaly Flagging Process
 *   **Modeling Tool:** draw.io (diagrams.net)
 *   **Published Diagram Link:** [https://viewer.diagrams.net/?tags=%7B%7D&lightbox=1&highlight=0000ff&edit=_blank&layers=1&nav=1&dark=auto#G12EL9N68xYNtwxG_dfGqb85h9q2TqcYqm](https://viewer.diagrams.net/?tags=%7B%7D&lightbox=1&highlight=0000ff&edit=_blank&layers=1&nav=1&dark=auto#G12EL9N68xYNtwxG_dfGqb85h9q2TqcYqm)
-*   **Supporting Explanation:** [docs/business_process/business_process_explanation.pdf](docs/business_process/business_process_explanation.pdf)
+*   **Supporting Explanation:** [docs/business_process/PhasBusiness Process Modeling-explanation.pdf](docs/business_process/PhasBusiness Process Modeling-explanation.pdf)
 
 ## 4. Phase II – Data Normalization & Design
 *   **Dataset Card:** [data/dataset_card.md](data/dataset_card.md)
@@ -30,14 +30,14 @@ Olist Brazilian E-Commerce Public Dataset (Kaggle).
 *   **Database Version:** Oracle Database 26ai
 *   **PDB Name:** `ecom_pdb`
 *   **User:** `irafasha`
-*   **Proof of Creation:** [Link to PDB screenshot](docs/phase3_phase4_screenshots/pdb_connection.png)
+*   **Proof of Creation:** Screenshot not present in the repository.
 *   **Commands Used:** `CREATE PLUGGABLE DATABASE ecom_pdb ADMIN USER irafasha IDENTIFIED BY "***" ROLES=(DBA);`
 
 ## 6. Phase IV – Tables and Data Loading
-*   **Table Creation Script:** [sql/01_create_tables.sql](sql/01_create_tables.sql)
-*   **Proof of Tables Created:** [Link to screenshot](docs/phase3_phase4_screenshots/tables_created.png)
+*   **Table Creation Script:** [database/setup/02_create_tables.sql](database/setup/02_create_tables.sql)
+*   **Proof of Tables Created:** [Link to screenshot](docs/phase4_tables_created.png.png)
 *   **Data Loading Method:** SQL Developer Data Import Wizard & Python (`oracledb`) for the complex `reviews` table.
-*   **Proof of Data Loaded:** [Link to screenshot](docs/phase3_phase4_screenshots/data_loaded.png)
+*   **Proof of Data Loaded:** [Link to screenshot](docs/data_loaded.png)
 
 ### Final Row Counts (Validated)
 | Table | Row Count |
@@ -67,7 +67,7 @@ Olist Brazilian E-Commerce Public Dataset (Kaggle).
     *   `trg_block_nonpos_payment`: Prevents negative payments (tested successfully).
     *   `trg_audit_payments`: Records all payment changes in `audit_log`.
 *   **Automation:** `JOB_NIGHTLY_ANOMALY` scheduled via `DBMS_SCHEDULER` to run daily at 02:00 AM.
-*   **Screenshots:** [Phase 5 Detection](docs/phase5_detection.png), [Phase 6 Trigger Block](docs/phase6_trigger_block.png)
+*   **Screenshots:** Phase 5 detection and Phase 6 trigger screenshots are not present in the repository.
 
 
 ## 8. Phase VII – Innovation (Streamlit Dashboard)
@@ -84,7 +84,10 @@ An interactive web application built with **Streamlit** and **Docker** that conn
 
 **How to run:**
 1. Ensure Docker Desktop is running.
-2. Open terminal in the root folder.
+2. Open a terminal in the `innovation` folder.
 3. Run: `docker-compose up --build`
 4. Open browser to `http://localhost:8501`
 *(See `innovation/README.md` for full documentation and screenshots).*
+
+
+

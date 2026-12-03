@@ -1,0 +1,1 @@
+﻿-- Placeholder for reporting_queries.sql. Add project-specific SQL when implemented.

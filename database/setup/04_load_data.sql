@@ -1,0 +1,2 @@
+﻿-- Data was loaded using SQL Developer Data Import Wizard and Python.
+-- No reproducible SQL*Loader or INSERT data-loading script was present.

@@ -1,0 +1,1 @@
+﻿-- Placeholder for payment_pkg_spec.sql. Add project-specific SQL when implemented.

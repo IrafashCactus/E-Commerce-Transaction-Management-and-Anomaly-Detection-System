@@ -1,0 +1,1 @@
+﻿-- Placeholder for payment_functions.sql. Add project-specific SQL when implemented.

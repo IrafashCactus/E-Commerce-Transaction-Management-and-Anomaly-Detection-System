@@ -1,0 +1,2 @@
+﻿-- Table constraints are defined inline in 02_create_tables.sql.
+-- No separate constraints or indexes were present in the original project.

@@ -1,0 +1,1 @@
+﻿-- Placeholder for 05_verify.sql. Add project-specific SQL when implemented.

@@ -1,0 +1,1 @@
+﻿-- Placeholder for test_payment_validation.sql. Add project-specific SQL when implemented.
