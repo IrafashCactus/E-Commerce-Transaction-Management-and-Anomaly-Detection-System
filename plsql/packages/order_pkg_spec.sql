@@ -1,1 +1,0 @@
-﻿-- Placeholder for order_pkg_spec.sql. Add project-specific SQL when implemented.

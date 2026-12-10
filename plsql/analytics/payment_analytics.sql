@@ -1,1 +1,0 @@
-﻿-- Placeholder for payment_analytics.sql. Add project-specific SQL when implemented.

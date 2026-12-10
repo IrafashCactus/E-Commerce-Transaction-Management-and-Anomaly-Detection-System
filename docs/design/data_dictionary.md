@@ -95,7 +95,7 @@
 | order_id | VARCHAR | No (FK) | No | Links to orders (NULL for seller-level flags) |
 | seller_id | VARCHAR | No (FK) | No | Links to sellers (only for seller-level flags) |
 | rule_code | VARCHAR | Yes | No | e.g., ANOM_PAY_MISMATCH |
-| severity | VARCHAR | Yes | No | LOW, MEDIUM, HIGH |
+| severity | VARCHAR | Yes | No | CRITICAL, HIGH, MEDIUM (values verified in the deployed findings) |
 | status | VARCHAR | Yes | No | new, resolved, closed |
 | detected_at | TIMESTAMP | Yes | No | When flag was raised |
 | resolved_at | TIMESTAMP | No | No | When flag was closed |

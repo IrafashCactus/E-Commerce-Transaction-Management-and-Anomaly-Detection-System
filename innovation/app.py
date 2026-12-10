@@ -1,76 +1,322 @@
+
 import streamlit as st
-import pandas as pd
-import oracledb
-import os
 
-# --- DATABASE CONFIGURATION ---
-DB_USER = os.getenv("DB_USER", "irafasha")
-DB_PASS = os.getenv("DB_PASS", "admin") # Fallback to admin if no env var
-DB_DSN  = os.getenv("DB_DSN", "host.docker.internal:1521/ecom_pdb")
+from queries import load_dashboard_data
 
-def get_db_connection():
-    return oracledb.connect(user=DB_USER, password=DB_PASS, dsn=DB_DSN)
 
-# --- PAGE CONFIG ---
-st.set_page_config(page_title="E-Commerce Anomaly Dashboard", layout="wide")
-st.title("🛒 E-Commerce Transaction & Anomaly Dashboard")
-st.markdown("Connected live to Oracle PDB (`ecom_pdb`)")
+# ============================================================
+# PAGE CONFIGURATION
+# ============================================================
 
-# --- SIDEBAR ACTIONS ---
-st.sidebar.header("Actions")
-if st.sidebar.button("Run Anomaly Detection Now"):
-    with st.spinner("Running anomaly_pkg.run_all_detections..."):
-        try:
-            conn = get_db_connection()
-            cursor = conn.cursor()
-            cursor.callproc("anomaly_pkg.run_all_detections")
-            conn.commit()
-            st.sidebar.success("Detection complete! Refreshing data...")
-        except Exception as e:
-            st.sidebar.error(f"Error: {e}")
-        finally:
-            if 'cursor' in locals(): cursor.close()
-            if 'conn' in locals(): conn.close()
+st.set_page_config(
+    page_title="E-Commerce Anomaly Management",
+    page_icon="🛒",
+    layout="wide",
+)
 
-# --- FETCH DATA ---
+st.title("🛒 E-Commerce Transaction Management")
+st.caption(
+    "Oracle-powered anomaly analysis for historical e-commerce transactions"
+)
+
+
+# ============================================================
+# DETECTION ENGINE ACTION
+# ============================================================
+
+st.sidebar.header("Detection Controls")
+
+st.sidebar.caption(
+    "Run the Oracle PL/SQL detection package against the "
+    "available transaction dataset."
+)
+
+if st.sidebar.button(
+    "▶ Run Anomaly Detection",
+    use_container_width=True,
+):
+    connection = None
+    cursor = None
+
+    try:
+        with st.spinner("Running all eight anomaly detection rules..."):
+            from db_connection import get_db_connection
+
+            connection = get_db_connection()
+            cursor = connection.cursor()
+
+            cursor.callproc("ANOMALY_PKG.RUN_ALL_DETECTIONS")
+
+            connection.commit()
+
+        st.sidebar.success("Detection completed and committed.")
+        st.rerun()
+
+    except Exception as error:
+        rollback_succeeded = False
+
+        if connection:
+            try:
+                connection.rollback()
+                rollback_succeeded = True
+            except Exception as rollback_error:
+                st.sidebar.exception(rollback_error)
+
+        if rollback_succeeded:
+            st.sidebar.error("Detection failed. The transaction was rolled back.")
+        else:
+            st.sidebar.error(
+                "Detection failed; the transaction rollback could not be confirmed."
+            )
+        st.sidebar.exception(error)
+
+    finally:
+        if cursor:
+            cursor.close()
+
+        if connection:
+            connection.close()
+
+
+# ============================================================
+# LOAD DASHBOARD
+# ============================================================
+
 try:
-    conn = get_db_connection()
-    
-    # 1. Fetch KPIs
-    df_kpi = pd.read_sql("SELECT rule_code, COUNT(*) as total FROM anomaly_flags GROUP BY rule_code", conn)
-    df_audit = pd.read_sql("SELECT COUNT(*) as count FROM audit_log", conn)
-    
-    # 2. Fetch recent anomalies
-    df_recent = pd.read_sql("""
-        SELECT flag_id, order_id, rule_code, severity, status, detected_at 
-        FROM anomaly_flags 
-        ORDER BY detected_at DESC 
-        FETCH FIRST 20 ROWS ONLY
-    """, conn)
-    
-    conn.close()
+    with st.spinner("Loading data from Oracle Database..."):
+        dashboard = load_dashboard_data()
 
-    # --- DISPLAY KPIs ---
-    st.subheader("📊 Anomaly Overview")
-    col1, col2, col3, col4 = st.columns(4)
-    
-    total_flags = df_kpi['TOTAL'].sum() if not df_kpi.empty else 0
-    col1.metric("Total Anomalies", total_flags)
-    col2.metric("Audit Log Entries", df_audit['COUNT'].iloc[0] if not df_audit.empty else 0)
-    
-    if not df_kpi.empty:
-        col3.metric("Late Deliveries", df_kpi[df_kpi['RULE_CODE'] == 'ANOM_LATE_DELIVERY']['TOTAL'].sum())
-        col4.metric("Payment Mismatches", df_kpi[df_kpi['RULE_CODE'] == 'ANOM_PAY_MISMATCH']['TOTAL'].sum())
+except Exception as error:
+    st.error("Unable to load dashboard data from Oracle Database.")
+    st.exception(error)
+    st.stop()
+
+
+# ============================================================
+# RULE DEFINITIONS
+# ============================================================
+
+RULE_LABELS = {
+    "ANOM_PAY_MISMATCH": "Payment Mismatch",
+    "ANOM_LATE_SHIPMENT": "Late Shipment",
+    "ANOM_LATE_DELIVERY": "Late Delivery",
+    "ANOM_MISSING_DELIVERY": "Missing Delivery",
+    "ANOM_DUPLICATE_REVIEW": "Duplicate Review",
+    "ANOM_MISSING_CATEGORY": "Missing Category",
+    "ANOM_FREIGHT_OUTLIER": "Freight Outlier",
+    "ANOM_SELLER_RISK": "Seller Risk",
+}
+
+RULE_ORDER = list(RULE_LABELS.keys())
+
+
+# ============================================================
+# MAIN KPI SECTION
+# ============================================================
+
+st.subheader("📊 System Overview")
+
+overview = dashboard["overview"].iloc[0]
+audit_total = int(dashboard["audit_total"].iloc[0]["TOTAL_ENTRIES"])
+
+col1, col2, col3, col4 = st.columns(4)
+
+col1.metric(
+    "Total Anomaly Flags",
+    f"{int(overview['TOTAL_FLAGS']):,}"
+)
+
+col2.metric(
+    "Affected Orders",
+    f"{int(overview['AFFECTED_ORDERS']):,}"
+)
+
+col3.metric(
+    "Affected Sellers",
+    f"{int(overview['AFFECTED_SELLERS']):,}"
+)
+
+col4.metric(
+    "Audit Entries",
+    f"{audit_total:,}"
+)
+
+st.divider()
+
+
+# ============================================================
+# ANOMALY RULES
+# ============================================================
+
+st.subheader("🔍 Detection Rule Performance")
+
+rules = dashboard["rules"].copy()
+
+rule_totals = (
+    rules.groupby("RULE_CODE")["TOTAL_FLAGS"]
+    .sum()
+    .reindex(RULE_ORDER, fill_value=0)
+    .rename_axis("RULE_CODE")
+    .reset_index()
+)
+
+rule_totals["RULE"] = rule_totals["RULE_CODE"].map(RULE_LABELS)
+
+rule_totals = rule_totals[
+    ["RULE", "RULE_CODE", "TOTAL_FLAGS"]
+]
+
+st.dataframe(
+    rule_totals,
+    use_container_width=True,
+    hide_index=True,
+)
+
+chart_data = rule_totals.set_index("RULE")["TOTAL_FLAGS"]
+
+st.bar_chart(chart_data, horizontal=True)
+
+
+# ============================================================
+# SEVERITY AND INVESTIGATION STATUS
+# ============================================================
+
+st.divider()
+st.subheader("🚦 Severity and Investigation Status")
+
+left, right = st.columns(2)
+
+with left:
+    st.markdown("**Severity Distribution**")
+
+    severity = dashboard["severity"]
+
+    if not severity.empty:
+        st.bar_chart(
+            severity.set_index("SEVERITY")["TOTAL_FLAGS"]
+        )
+        st.dataframe(
+            severity,
+            use_container_width=True,
+            hide_index=True,
+        )
     else:
-        col3.metric("Late Deliveries", 0)
-        col4.metric("Payment Mismatches", 0)
+        st.info("No severity records found.")
 
-    # --- DISPLAY RECENT ANOMALIES ---
-    st.subheader("🚨 Recent Anomalies (Top 20)")
-    if not df_recent.empty:
-        st.dataframe(df_recent, use_container_width=True)
+with right:
+    st.markdown("**Investigation Status**")
+
+    statuses = dashboard["statuses"]
+
+    if not statuses.empty:
+        st.bar_chart(
+            statuses.set_index("STATUS")["TOTAL_FLAGS"]
+        )
+        st.dataframe(
+            statuses,
+            use_container_width=True,
+            hide_index=True,
+        )
     else:
-        st.info("No anomalies found. Run the detection engine from the sidebar.")
+        st.info("No investigation records found.")
 
-except Exception as e:
-    st.error(f"Failed to connect to Oracle Database: {e}")
+
+# ============================================================
+# RECENT ANOMALIES
+# ============================================================
+
+st.divider()
+st.subheader("🚨 Recent Anomaly Findings")
+
+recent_flags = dashboard["recent_flags"].copy()
+
+if not recent_flags.empty:
+    recent_flags["RULE_NAME"] = (
+        recent_flags["RULE_CODE"].map(RULE_LABELS)
+        .fillna(recent_flags["RULE_CODE"])
+    )
+
+    st.dataframe(
+        recent_flags[
+            [
+                "FLAG_ID",
+                "ORDER_ID",
+                "SELLER_ID",
+                "RULE_NAME",
+                "SEVERITY",
+                "STATUS",
+                "DETECTED_AT",
+                "DETAILS",
+            ]
+        ],
+        use_container_width=True,
+        hide_index=True,
+        column_config={
+            "DETAILS": st.column_config.TextColumn(
+                "Evidence / Explanation",
+                width="large",
+            ),
+            "ORDER_ID": st.column_config.TextColumn(
+                "Order ID",
+                width="medium",
+            ),
+            "SELLER_ID": st.column_config.TextColumn(
+                "Seller ID",
+                width="medium",
+            ),
+        },
+    )
+
+else:
+    st.info("No anomaly findings are currently available.")
+
+
+# ============================================================
+# AUDIT TRAIL
+# ============================================================
+
+st.divider()
+st.subheader("📋 Audit Trail")
+
+audit_left, audit_right = st.columns(2)
+
+with audit_left:
+    st.markdown("**Audit Activity Summary**")
+
+    audit_summary = dashboard["audit_summary"]
+
+    if not audit_summary.empty:
+        st.dataframe(
+            audit_summary,
+            use_container_width=True,
+            hide_index=True,
+        )
+    else:
+        st.info("No audit activity found.")
+
+with audit_right:
+    st.markdown("**Latest Audit Records**")
+
+    recent_audit = dashboard["recent_audit"]
+
+    if not recent_audit.empty:
+        st.dataframe(
+            recent_audit,
+            use_container_width=True,
+            hide_index=True,
+        )
+    else:
+        st.info("No recent audit records found.")
+
+
+# ============================================================
+# FOOTER
+# ============================================================
+
+st.divider()
+
+st.caption(
+    "Data source: Historical Olist e-commerce transaction dataset. "
+    "Detection results represent analytical findings, not confirmed fraud. "
+    "Database: Oracle AI Database 26ai Free."
+)

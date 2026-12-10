@@ -1,2 +1,3 @@
-﻿-- Data was loaded using SQL Developer Data Import Wizard and Python.
--- No reproducible SQL*Loader or INSERT data-loading script was present.
+﻿-- CSV loading is implemented by scripts/load_data.py.
+-- Run it only after 02_create_tables.sql and 03_create_constraints_indexes.sql.
+-- It requires an explicit --reset flag before truncating existing data.

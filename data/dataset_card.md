@@ -1,5 +1,5 @@
-﻿## 3. Data Quality Check (Counts observed, NOT fixed)
-*These counts were computed using a Python script (see `scripts/data_check.py`). No data has been cleaned yet.*
+## 3. Data Quality Check (Raw source counts)
+*These counts were computed from the raw CSV files using `scripts/data_check.py`; they describe source quality, not the current Oracle table counts. Derived preparation files exist: `olist_orders_dataset_clean.csv` normalizes timestamps, and `olist_geolocation_dataset_clean.csv` aggregates points by ZIP prefix. The original source CSVs remain in `data/raw/`.*
 
 ### 3.1 Row Counts
 | Table | Rows | Columns |

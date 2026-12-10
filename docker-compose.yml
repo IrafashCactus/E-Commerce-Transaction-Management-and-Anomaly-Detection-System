@@ -1,0 +1,13 @@
+
+services:
+  anomaly-dashboard:
+    build:
+      context: ./innovation
+    container_name: anomaly_app
+    ports:
+      - "8501:8501"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    env_file:
+      - ./innovation/.env
+    restart: unless-stopped

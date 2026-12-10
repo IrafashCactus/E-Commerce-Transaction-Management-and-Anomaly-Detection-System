@@ -1,1 +1,0 @@
-﻿-- Placeholder for payment_procedures.sql. Add project-specific SQL when implemented.
