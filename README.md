@@ -34,6 +34,7 @@ The project implements:
 - Source: [Brazilian E-Commerce Public Dataset by Olist](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce)
 - Licence: CC BY-NC-SA 4.0 as listed on the Kaggle dataset page.
 - Period: 2016-2018.
+- Raw dataset size: approximately 137.66 MB.
 - Raw files: `data/raw/`
 - Dataset description and quality checks:
   [data/dataset_card.md](data/dataset_card.md)
@@ -102,6 +103,7 @@ IRAFASHA_20251SEN246_ECommerce/
 ├── trace/
 ├── innovation/
 │   ├── README.md
+│   ├── 9_Workflow.py
 │   ├── source files
 │   └── screenshots/
 └── screenshots/
@@ -135,7 +137,7 @@ Run commands from the repository root. Use a DBA account for PDB/user creation.
 4. Load source data:
 
    ```powershell
-   python scripts/load_data.py --reset
+   python scripts/load_data.py
    ```
 
 5. Verify source data:
@@ -151,36 +153,52 @@ Run commands from the repository root. Use a DBA account for PDB/user creation.
    @database/setup/07_create_order_schemas.sql <owner_password> <app_password>
    ```
 
-7. Run workflow setup as `ORDER_OWNER`:
+7. Create the holiday, audit, and weekday/holiday trigger objects as
+   `ORDER_OWNER`:
+
+   ```sql
+   @database/setup/03_holidays_and_audit.sql
+   ```
+
+8. Run workflow setup as `ORDER_OWNER`:
 
    ```sql
    @database/setup/run_workflow_setup.sql
    ```
 
-8. Run workflow tests as `ORDER_OWNER`:
+9. Run Phase VI tests as `ORDER_OWNER`:
+
+   ```sql
+   @tests/run_phase6_tests.sql
+   ```
+
+10. Run workflow tests as `ORDER_OWNER`:
 
    ```sql
    @tests/run_workflow_tests.sql
    ```
 
-9. Test the application account:
+11. Test the application account:
 
    ```sql
    @tests/test_workflow_security.sql
    ```
 
-10. Create and test a user without `APP_ROLE`:
+12. Create and test a user without `APP_ROLE`:
 
     ```sql
     @tests/create_workflow_unprivileged_user.sql <temporary_password>
     @tests/test_workflow_unprivileged_user.sql
     ```
 
-11. Capture and format SQL Trace/TKPROF:
+13. Capture and format SQL Trace/TKPROF:
 
     ```powershell
-    powershell -ExecutionPolicy Bypass -File trace/run_trace_tests.ps1
+    powershell -ExecutionPolicy Bypass -File trace/run_phase6_trace.ps1
     ```
+
+The loader refuses to run if any source table already contains rows. It never
+updates or deletes existing source data.
 
 Do not commit passwords. Use `<owner_password>` and `<app_password>` placeholders
 in documentation and temporary local environment variables for execution.

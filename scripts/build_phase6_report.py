@@ -7,7 +7,7 @@
 
 from __future__ import annotations
 
-import random
+import os
 import re
 import subprocess
 from pathlib import Path
@@ -187,6 +187,13 @@ def parse_totals(path: Path) -> dict[str, str]:
 def generate_evidence(env: dict[str, str]) -> dict[str, Path]:
     user = env["DB_USER"]
     password = env["DB_PASS"]
+    owner_user = "ORDER_OWNER"
+    owner_password = os.getenv("ORDER_OWNER_PASSWORD")
+    if not owner_password:
+        raise RuntimeError(
+            "Set ORDER_OWNER_PASSWORD before generating the Phase VI report."
+        )
+    app_password = env["WORKFLOW_DB_PASS"]
     dsn = env["DB_DSN"].replace(
         "host.docker.internal",
         "localhost",
@@ -206,9 +213,9 @@ def generate_evidence(env: dict[str, str]) -> dict[str, Path]:
     )
 
     test_output = sqlplus(
-        "@tests/run_phase6_tests.sql",
-        user,
-        password,
+        "@tests/test_holidays.sql",
+        owner_user,
+        owner_password,
         dsn,
     )
     screenshot(
@@ -219,11 +226,11 @@ def generate_evidence(env: dict[str, str]) -> dict[str, Path]:
 
     audit_output = sqlplus(
         "SELECT result, operation, COUNT(*) attempt_count "
-        "FROM phase6_audit_log "
+        "FROM audit_log "
         "GROUP BY result, operation "
         "ORDER BY result, operation;",
-        user,
-        password,
+        owner_user,
+        owner_password,
         dsn,
     )
     screenshot(
@@ -232,42 +239,48 @@ def generate_evidence(env: dict[str, str]) -> dict[str, Path]:
         SCREENSHOTS / "phase6_audit_log.png",
     )
 
-    readonly_password = "".join(
-        random.choice("ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789")
-        for _ in range(24)
-    )
-    sqlplus(
-        f"@tests/create_phase6_readonly_user.sql {readonly_password}",
-        user,
-        password,
-        dsn,
-    )
-    access_output = sqlplus(
-        "@tests/test_phase6_readonly_user.sql",
-        "phase6_readonly_user",
-        readonly_password,
-        dsn,
+    outsider_result = subprocess.run(
+        [
+            "powershell.exe",
+            "-NoProfile",
+            "-ExecutionPolicy",
+            "Bypass",
+            "-File",
+            "tests/run_outsider_test.ps1",
+        ],
+        cwd=ROOT,
+        text=True,
+        capture_output=True,
+        check=True,
+        env=os.environ.copy(),
     )
     screenshot(
         "Access control test",
-        access_output.splitlines(),
+        outsider_result.stdout.splitlines(),
         SCREENSHOTS / "phase6_access_control.png",
     )
-    sqlplus(
-        "DROP USER phase6_readonly_user CASCADE;",
-        user,
-        password,
+    injection_output = sqlplus(
+        "@tests/test_sql_injection.sql",
+        "ORDER_APP",
+        app_password,
         dsn,
+    )
+    screenshot(
+        "SQL injection test",
+        injection_output.splitlines(),
+        SCREENSHOTS / "phase6_injection.png",
     )
 
     object_output = sqlplus(
         "SELECT object_name, object_type, status "
         "FROM user_objects "
-        "WHERE object_name LIKE 'PHASE6%' "
-        "   OR object_name LIKE 'TRG_PHASE6%' "
+        "WHERE object_name IN ("
+        "'PKG_CLOCK','PKG_AUDIT','F_IS_HOLIDAY_OR_WEEKEND',"
+        "'F_CAN_MODIFY','TRG_WORKFLOW_CASE_WEEKDAY_GUARD',"
+        "'TRG_WORKFLOW_EVENT_COMPOUND') "
         "ORDER BY object_type, object_name;",
-        user,
-        password,
+        owner_user,
+        owner_password,
         dsn,
     )
     screenshot(
@@ -276,22 +289,22 @@ def generate_evidence(env: dict[str, str]) -> dict[str, Path]:
         SCREENSHOTS / "phase6_objects.png",
     )
 
-    allowed = parse_totals(TKPROF / "allowed_transaction.txt")
-    denied = parse_totals(TKPROF / "denied_transaction.txt")
+    allowed = parse_totals(TKPROF.parent / "t1_tkprof.txt")
+    denied = parse_totals(TKPROF.parent / "t2_tkprof.txt")
     screenshot(
         "TKPROF comparison",
         [
-            "Allowed 1,000-row insert:",
+            "T1: workflow case creation:",
             f"  Parse: {allowed['parse']}",
             f"  Execute: {allowed['execute']}",
             f"  Fetch: {allowed['fetch']}",
             "",
-            "Denied 1,000-row insert:",
+            "T2: reviewer approval:",
             f"  Parse: {denied['parse']}",
             f"  Execute: {denied['execute']}",
             f"  Fetch: {denied['fetch']}",
             "",
-            "The denied statement inserted zero rows.",
+            "T2 has fewer parse, execute, and fetch calls.",
         ],
         SCREENSHOTS / "phase6_trace_comparison.png",
     )
@@ -307,8 +320,8 @@ def generate_evidence(env: dict[str, str]) -> dict[str, Path]:
 
 
 def build_report(evidence: dict[str, Path]) -> None:
-    allowed = parse_totals(TKPROF / "allowed_transaction.txt")
-    denied = parse_totals(TKPROF / "denied_transaction.txt")
+    allowed = parse_totals(TKPROF.parent / "t1_tkprof.txt")
+    denied = parse_totals(TKPROF.parent / "t2_tkprof.txt")
 
     pages = [
         report_page(
@@ -327,10 +340,10 @@ def build_report(evidence: dict[str, Path]) -> None:
                 (
                     "Implementation summary",
                     [
-                        "The Phase VI rule is isolated in PHASE6_* tables and objects.",
-                        "Existing application tables and the live read-only dashboard are not modified.",
+                        "The Phase VI rule extends the existing append-only workflow schema.",
+                        "Existing source tables and workflow engine logic are not modified.",
                         "The implementation includes a holiday table, autonomous audit log, "
-                        "weekday/holiday function, simple trigger, compound trigger, "
+                        "weekday/holiday function, PKG_CLOCK, simple trigger, compound trigger, "
                         "role separation, SQL injection testing, SQL Trace, and TKPROF.",
                     ],
                 ),
@@ -343,10 +356,10 @@ def build_report(evidence: dict[str, Path]) -> None:
                 (
                     "How the function decides",
                     [
-                        "FN_IS_RESTRICTED uses the effective test date, or TRUNC(SYSDATE) "
+                        "F_IS_HOLIDAY_OR_WEEKEND uses PKG_CLOCK.today, or SYSDATE in production "
                         "when no test date is supplied.",
                         "Monday through Friday are always restricted.",
-                        "The upcoming month is ADD_MONTHS(TRUNC(SYSDATE,'MM'),1). "
+                        "The upcoming month is ADD_MONTHS(PKG_CLOCK.today,1) truncated to MM. "
                         "LAST_DAY defines its final date.",
                         "A Saturday or Sunday is allowed unless it is also a configured "
                         "holiday in the upcoming month.",
@@ -372,7 +385,7 @@ def build_report(evidence: dict[str, Path]) -> None:
                 (
                     "Why a compound trigger is required",
                     [
-                        "TRG_PHASE6_PRIMARY_DML uses a compound trigger to enforce one "
+                        "TRG_WORKFLOW_EVENT_COMPOUND uses a compound trigger to enforce one "
                         "decision for the whole INSERT, UPDATE, or DELETE statement.",
                         "It prevents a multi-row statement from partially applying and "
                         "logs one statement-level attempt.",
@@ -383,7 +396,7 @@ def build_report(evidence: dict[str, Path]) -> None:
                 (
                     "Simple-trigger role",
                     [
-                        "TRG_PHASE6_SECONDARY_DML demonstrates a simple row-level trigger "
+                        "The workflow-case and anomaly simple triggers demonstrate row-level "
                         "for INSERT, UPDATE, and DELETE.",
                         "The two trigger styles are tested independently.",
                     ],
@@ -400,7 +413,7 @@ def build_report(evidence: dict[str, Path]) -> None:
                         "The audit procedure is marked PRAGMA AUTONOMOUS_TRANSACTION.",
                         "It inserts the user, timestamp, table, operation, result, details, "
                         "and session ID, then commits independently.",
-                        "The trigger raises ORA-20060 after the audit insert.",
+                        "The trigger raises ORA-20001 after the audit insert.",
                         "Because the audit uses an autonomous transaction, the denied DML "
                         "rollback does not erase the audit record.",
                     ],
@@ -408,8 +421,8 @@ def build_report(evidence: dict[str, Path]) -> None:
                 (
                     "Evidence",
                     [
-                        "The audit test verifies five allowed and five denied attempts "
-                        "for the same test run.",
+                        "The audit test verifies allowed and denied attempts for the same "
+                        "test run.",
                     ],
                 ),
             ],
@@ -419,29 +432,28 @@ def build_report(evidence: dict[str, Path]) -> None:
             "4. SQL Trace and TKPROF comparison",
             [
                 (
-                    "Allowed transaction",
+                    "T1: workflow case creation",
                     [
                         f"Parse: {allowed['parse']}",
                         f"Execute: {allowed['execute']}",
                         f"Fetch: {allowed['fetch']}",
-                        "The insert processed 1,000 rows.",
+                        "The transaction creates a case, snapshot, and initial events.",
                     ],
                 ),
                 (
-                    "Denied transaction",
+                    "T2: reviewer approval",
                     [
                         f"Parse: {denied['parse']}",
                         f"Execute: {denied['execute']}",
                         f"Fetch: {denied['fetch']}",
-                        "The insert processed zero rows because the trigger rejected it.",
+                        "The transaction performs role checks, state reads, and approval.",
                     ],
                 ),
                 (
                     "Conclusion",
                     [
-                        "The allowed transaction performs substantially more work and "
-                        "uses more buffers. The denied transaction parses and runs the "
-                        "audit logic but does not write protected rows.",
+                        "T1 performs substantially more parse, execute, and fetch work "
+                        "because it creates multiple workflow records.",
                         "I would retain the compound trigger, keep the holiday lookup "
                         "indexed, and repeat the measurement on a larger dataset with "
                         "warm and cold caches before making production tuning changes.",
@@ -456,18 +468,17 @@ def build_report(evidence: dict[str, Path]) -> None:
                 (
                     "Role separation",
                     [
-                        "PHASE6_EMPLOYEE_ROLE receives DML on the protected tables.",
-                        "PHASE6_AUDITOR_ROLE receives SELECT on holidays and audit data.",
-                        "PHASE6_READONLY_ROLE receives SELECT only.",
-                        "The dashboard account remains separate and has no Phase VI DML.",
+                        "CLERK, REVIEWER, DELIVERY, MANAGER, and SYSTEM are application roles.",
+                        "ORDER_OWNER owns tables, packages, triggers, and audit data.",
+                        "ORDER_APP receives APP_ROLE and approved view/package access only.",
+                        "The dashboard account cannot directly access workflow tables.",
                     ],
                 ),
                 (
                     "Test result",
                     [
-                        "A temporary read-only user successfully selected protected rows.",
-                        "The same user was denied an INSERT with an insufficient-privilege "
-                        "error.",
+                        "A throwaway OUTSIDER user was denied package execution, view access, "
+                        "and direct insert access.",
                     ],
                 ),
             ],
@@ -502,7 +513,7 @@ def build_report(evidence: dict[str, Path]) -> None:
                 (
                     "Test method",
                     [
-                        "A test context supplies a controlled effective date.",
+                        "PKG_CLOCK.set_fake_date supplies a controlled effective date.",
                         "The server clock remains unchanged.",
                         "The test covers a normal weekday, a weekend, and a weekday in "
                         "the upcoming month that is stored as a holiday.",
@@ -527,8 +538,7 @@ def build_report(evidence: dict[str, Path]) -> None:
                 (
                     "What worked well",
                     [
-                        "The isolated Phase VI tables prevented disruption to existing "
-                        "application data.",
+                        "The append-only workflow tables preserved existing source data.",
                         "The autonomous audit log reliably preserved denied attempts.",
                         "The compound trigger gave clean statement-level enforcement.",
                         "Real TKPROF output demonstrated the difference between allowed "
@@ -555,14 +565,13 @@ def build_report(evidence: dict[str, Path]) -> None:
                 (
                     "Repository evidence",
                     [
-                        "PL/SQL: database/setup/06_phase6_schema.sql and "
-                        "plsql/triggers/phase6_*.sql.",
-                        "Queries: queries/phase6_audit_queries.sql.",
-                        "Trace: trace/tkprof/allowed_transaction.txt and "
-                        "trace/tkprof/denied_transaction.txt.",
+                        "PL/SQL: database/setup/03_holidays_and_audit.sql and "
+                        "plsql/functions/, plsql/packages/, and plsql/triggers/.",
+                        "Queries: queries/phase6_audit_queries.sql and workflow_queries.sql.",
+                        "Trace: trace/t1_tkprof.txt and trace/t2_tkprof.txt.",
                         "Screenshots: screenshots/phase6_*.png.",
-                        "Tests: tests/test_phase6_security.sql and "
-                        "tests/test_phase6_readonly_user.sql.",
+                        "Tests: tests/test_holidays.sql, tests/test_sql_injection.sql, "
+                        "and tests/run_outsider_test.ps1.",
                     ],
                 ),
                 (

@@ -39,3 +39,23 @@
 - Raw file size: approximately 137.66 MB.
 - Records: 2016-2018.
 - Data is used for academic analysis and demonstration only.
+
+## 5. Cleaning and quality results
+
+| Measure | Before cleaning | After cleaning |
+|---|---:|---:|
+| Orders | 99,441 | 99,441 |
+| Order items | 112,650 | 112,650 |
+| Payments | 103,886 | 103,886 |
+| Reviews | 99,224 | 99,224 |
+| Geolocation rows | 1,000,163 | 19,015 |
+
+Issues:
+
+- Missing product category and product dimensions.
+- Missing order approval, carrier, and customer delivery timestamps.
+- Missing review comments.
+- Duplicate geolocation rows.
+- Timestamp fields stored as text in raw CSV files.
+- Numeric fields require explicit Oracle conversion.
+- No existing source rows are modified by the workflow implementation.

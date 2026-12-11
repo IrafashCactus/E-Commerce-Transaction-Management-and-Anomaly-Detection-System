@@ -34,6 +34,9 @@ try {
     "@database/setup/run_workflow_setup.sql" |
         & sqlplus.exe -L -s "ORDER_OWNER/$ownerPassword@$dsn"
 
+    "@database/setup/03_holidays_and_audit.sql" |
+        & sqlplus.exe -L -s "ORDER_OWNER/$ownerPassword@$dsn"
+
     Write-Output "Workflow schema, package, triggers, and grants created."
 }
 finally {

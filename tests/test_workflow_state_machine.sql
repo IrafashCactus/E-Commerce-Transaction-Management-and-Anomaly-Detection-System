@@ -19,6 +19,10 @@ DECLARE
         p_denied BOOLEAN
     ) IS
     BEGIN
+        pkg_clock.set_fake_date(
+            NEXT_DAY(TRUNC(SYSDATE), 'SATURDAY')
+        );
+
         IF NOT p_denied THEN
             RAISE_APPLICATION_ERROR(
                 -20091,
@@ -231,5 +235,10 @@ BEGIN
     DBMS_OUTPUT.PUT_LINE(
         'Workflow test passed for case ' || v_case_id
     );
+    pkg_clock.reset_fake_date;
+EXCEPTION
+    WHEN OTHERS THEN
+        pkg_clock.reset_fake_date;
+        RAISE;
 END;
 /

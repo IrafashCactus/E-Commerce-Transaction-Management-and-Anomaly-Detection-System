@@ -5,4 +5,5 @@
 
 WHENEVER SQLERROR EXIT SQL.SQLCODE
 
-@tests/test_phase6_security.sql
+@tests/test_holidays.sql
+@tests/test_sql_injection.sql

@@ -134,18 +134,104 @@ def build_diagrams() -> None:
             ("Streamlit", "Dashboard and\ninvestigation"),
         ],
     )
+
+
+def build_erd() -> None:
+    image = Image.new("RGB", (2400, 1900), "#f8fafc")
+    draw = ImageDraw.Draw(image)
+    draw.text(
+        (70, 35),
+        "Complete database ERD",
+        fill="#0f172a",
+        font=font(38, bold=True),
+    )
+    draw.text(
+        (70, 90),
+        "Source schema + append-only workflow and Phase VI security objects",
+        fill="#475569",
+        font=font(22),
+    )
+
+    tables = [
+        ("CUSTOMERS", "customer_id PK"),
+        ("GEOLOCATION", "zip_prefix PK"),
+        ("SELLERS", "seller_id PK"),
+        ("PRODUCT_CATEGORIES", "category_id PK"),
+        ("PRODUCTS", "product_id PK"),
+        ("ORDERS", "order_id PK"),
+        ("ORDER_ITEMS", "(order_id, item_id) PK"),
+        ("PAYMENTS", "(order_id, sequence) PK"),
+        ("REVIEWS", "review_id PK"),
+        ("ROLES", "role_code PK"),
+        ("USERS", "username PK"),
+        ("WORKFLOW_CASES", "case_id PK"),
+        ("WORKFLOW_ORDER_SNAPSHOTS", "snapshot_id PK"),
+        ("WORKFLOW_STATE", "state_id PK"),
+        ("WORKFLOW_TRANSITION_RULES", "(from_state, action) PK"),
+        ("ANOMALY_FLAGS", "anomaly_id PK"),
+        ("ANOMALY_RESOLUTIONS", "resolution_id PK"),
+        ("DELIVERY_EVENTS", "delivery_event_id PK"),
+        ("CLOSEOUT_EVENTS", "closeout_event_id PK"),
+        ("HOLIDAYS", "holiday_id PK"),
+        ("AUDIT_LOG", "audit_id PK"),
+        ("PHASE6_PROTECTED_RECORDS", "record_id PK"),
+        ("PHASE6_SECONDARY_RECORDS", "record_id PK"),
+    ]
+
+    box_width = 540
+    box_height = 118
+    gap_x = 35
+    gap_y = 25
+    columns = 4
+    start_x = 70
+    start_y = 150
+
+    for index, (table_name, key_text) in enumerate(tables):
+        row, column = divmod(index, columns)
+        left = start_x + column * (box_width + gap_x)
+        top = start_y + row * (box_height + gap_y)
+        draw.rounded_rectangle(
+            (left, top, left + box_width, top + box_height),
+            radius=12,
+            fill="#ffffff",
+            outline="#2563eb",
+            width=3,
+        )
+        draw.text(
+            (left + 18, top + 18),
+            table_name,
+            fill="#1e3a8a",
+            font=font(19, bold=True),
+        )
+        draw.text(
+            (left + 18, top + 58),
+            key_text,
+            fill="#334155",
+            font=font(16),
+        )
+
+    draw.text(
+        (70, 1810),
+        "Key relationships: ORDERS -> ORDER_ITEMS/PAYMENTS/REVIEWS; "
+        "WORKFLOW_CASES -> snapshots/state/anomalies/delivery/closeout; "
+        "ANOMALY_FLAGS -> ANOMALY_RESOLUTIONS.",
+        fill="#475569",
+        font=font(18),
+    )
+    (DOCS / "design").mkdir(parents=True, exist_ok=True)
+    image.save(DOCS / "design" / "erd.png", "PNG")
     draw_diagram(
         DOCS / "pipeline" / "data_pipeline.png",
         "Data pipeline",
         [
-            ("Data source", "Olist CSV\nfiles"),
-            ("Quality & design", "Schema, normalization,\nquality checks"),
-            ("Database", "Oracle PDB,\ntables and indexes"),
-            ("Cleaning & loading", "Validated,\nordered loading"),
-            ("Business logic", "Workflow package\nand state machine"),
-            ("Rules & security", "Triggers, audit,\nroles and grants"),
-            ("Innovation", "Role-based\nStreamlit UI"),
-            ("Final results", "Tests, reports,\nTKPROF and demo"),
+            ("Data source", "Olist CSV files\nCC BY-NC-SA 4.0\n137.66 MB"),
+            ("Quality & design", "Dataset card, missing values,\nduplicates, UNF -> 3NF, ERD"),
+            ("Database", "ECOM_PDB,\nORDER_OWNER / ORDER_APP"),
+            ("Cleaning & loading", "Timestamp and type cleaning,\nappend-only workflow tables"),
+            ("Business logic", "WORKFLOW_PKG,\nprocedures and state machine"),
+            ("Rules & security", "Weekday/holiday triggers,\nroles, audit, bind vars"),
+            ("Innovation", "Streamlit 9_Workflow.py,\nviews and package calls"),
+            ("Final results", "Case status, anomaly resolution,\ndelivery, close-out, audit"),
         ],
         columns=4,
     )
@@ -168,12 +254,14 @@ SLIDES = [
         [
             "Order-to-delivery anomaly workflow",
             "IRAFASHA Schadrack | 20251SEN246 | Group B",
+            "Course: INSY 8311 | Instructor: Eric Maniraguha",
+            "GitHub: IrafashCactus/E-Commerce-Transaction-Management-and-Anomaly-Detection-System",
         ],
     ),
     (
         "Problem",
         [
-            "E-commerce events span orders, payments, delivery, anomalies, and audit",
+            "Clerks, reviewers, delivery staff, managers, and auditors",
             "Manual review is slow and inconsistent",
             "Existing data must remain unchanged",
         ],
@@ -184,6 +272,7 @@ SLIDES = [
             "Append-only workflow tables and state history",
             "Role-gated PL/SQL state machine",
             "Read-only monitoring and role-based innovation UI",
+            "Objectives: control, audit, explain, and demonstrate",
         ],
     ),
     (
@@ -233,7 +322,7 @@ SLIDES = [
         [
             "Role, state-machine, injection, and privilege tests pass",
             "SQL Trace and TKPROF evidence",
-            "Eight-stage pipeline from source to final results",
+            "Eight-stage pipeline: source -> quality/design -> database -> cleaning/loading -> business logic -> rules/security/audit -> innovation -> final results",
         ],
     ),
     (
@@ -524,6 +613,7 @@ def build_report() -> None:
 
 def main() -> None:
     build_diagrams()
+    build_erd()
     build_presentation()
     print("Generated diagrams and the Phase VII presentation.")
 

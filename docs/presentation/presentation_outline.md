@@ -7,6 +7,8 @@
 - Student ID: 20251SEN246
 - Group B
 - Course: INSY 8311 - Database Development with PL/SQL
+- Instructor: Eric Maniraguha
+- GitHub: IrafashCactus/E-Commerce-Transaction-Management-and-Anomaly-Detection-System
 
 ## Slide 2 - Problem
 

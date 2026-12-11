@@ -49,11 +49,6 @@ def parse_args() -> argparse.Namespace:
         description="Load Olist CSV files into Oracle."
     )
     parser.add_argument(
-        "--reset",
-        action="store_true",
-        help="Truncate all source tables before loading.",
-    )
-    parser.add_argument(
         "--verify-only",
         action="store_true",
         help="Only verify existing table counts and relationships.",
@@ -68,8 +63,6 @@ def parse_args() -> argparse.Namespace:
 
     if args.batch_size <= 0:
         parser.error("--batch-size must be greater than zero")
-    if args.verify_only and args.reset:
-        parser.error("--verify-only cannot be combined with --reset")
     return args
 
 
@@ -453,9 +446,14 @@ def main() -> None:
     )
     cursor = connection.cursor()
     try:
-        if args.reset:
-            for table in TABLES:
-                cursor.execute(f"DELETE FROM {table}")
+        for table in TABLES:
+            cursor.execute(f"SELECT COUNT(*) FROM {table}")
+            existing_count = cursor.fetchone()[0]
+            if existing_count:
+                raise RuntimeError(
+                    f"{table} already contains {existing_count:,} rows; "
+                    "refusing to modify existing source data."
+                )
 
         for table in TABLES:
             sql, rows = rows_by_table[table]

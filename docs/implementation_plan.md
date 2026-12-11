@@ -77,6 +77,11 @@ required role. No transition is accepted outside this table.
 
 ## Implementation assumptions
 
+- The requirement defining `IS_HOLIDAY_OR_WEEKEND` as true for weekends conflicts
+  with the mandatory rule and test checklist requiring weekends to be allowed.
+  The implementation therefore keeps the function's weekend semantics but
+  defines `F_CAN_MODIFY` so weekends are allowed while weekdays and holidays
+  are denied.
 - Existing orders are the source of truth and are referenced by ID only.
 - A CLERK starts a workflow case for an existing order rather than inserting
   an order into the existing `ORDERS` table.

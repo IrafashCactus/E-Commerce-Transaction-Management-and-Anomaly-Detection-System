@@ -44,6 +44,23 @@ def fetch_dataframe(
         connection.close()
 
 
+def fetch_scalar(
+    query: str,
+    params: Mapping[str, Any] | None = None,
+) -> Any:
+    connection = get_workflow_connection()
+    cursor = connection.cursor()
+    try:
+        cursor.execute(query, params or {})
+        row = cursor.fetchone()
+        if row is None:
+            raise RuntimeError("Expected a scalar database result.")
+        return row[0]
+    finally:
+        cursor.close()
+        connection.close()
+
+
 def call_procedure(
     procedure_name: str,
     parameters: list[Any],

@@ -29,13 +29,13 @@ and `DB_DSN`.
 
 ```powershell
 python scripts/load_data.py --verify-only
-python scripts/load_data.py --reset
+python scripts/load_data.py
 ```
 
-The `--reset` flag is intentionally required before any table is deleted.
-The loader rolls back the complete transaction if an insert or verification
-fails. `scripts/load_reviews.py` remains as a backward-compatible entry point
-to the same loader; it no longer truncates or silently skips rows by itself.
+The loader refuses to run when any source table contains rows. It never
+updates or deletes existing source data. It rolls back the complete transaction
+if an insert or verification fails. `scripts/load_reviews.py` remains a
+backward-compatible entry point to the same loader.
 
 ## Important safety warning
 

@@ -1,6 +1,6 @@
 # Innovation: Role-Based Workflow UI
 
-**Tool:** Python 3.10 + Streamlit + `python-oracledb`
+**Tool:** Python 3.10 + Streamlit 1.65.0 + `python-oracledb` 26.2.0
 
 **Project:** E-Commerce Transaction Management and Anomaly Detection System
 
@@ -47,6 +47,10 @@ WORKFLOW_DB_PASS=<your_order_app_password>
 
 Never commit real passwords.
 
+The database host is `host.docker.internal`, the service is `ecom_pdb`, the
+runtime schema is `ORDER_APP`, and the password is supplied through
+`WORKFLOW_DB_PASS`. Use `<your_password>` placeholders in documentation.
+
 ## Run
 
 From the repository root:
@@ -56,6 +60,13 @@ docker compose -f docker-compose.yml up -d --build anomaly-dashboard
 ```
 
 Open `http://localhost:8501` and select the **Workflow** page.
+
+For direct local execution:
+
+```powershell
+python -m pip install -r innovation/requirements.txt
+streamlit run innovation/9_Workflow.py
+```
 
 ## Demonstration sequence
 
@@ -81,3 +92,15 @@ Open `http://localhost:8501` and select the **Workflow** page.
 
 Place current screenshots in `innovation/screenshots/`. Every screenshot must
 show the PDB name `ECOM_PDB`.
+
+The required role evidence is:
+
+- CLERK starts a case.
+- SYSTEM runs validation.
+- REVIEWER resolves and decides.
+- DELIVERY confirms delivery.
+- MANAGER closes out.
+- The security demonstration shows SQL injection failure and wrong-role denial.
+
+Business rules live in PL/SQL. The UI calls `WORKFLOW_PKG` only and cannot
+bypass role checks, transition checks, or triggers.

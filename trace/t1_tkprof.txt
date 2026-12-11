@@ -1,0 +1,826 @@
+
+TKPROF: Release 23.0.0.0.0 - Development on Fri Dec 11 11:13:35 2026
+
+Copyright (c) 1982, 2026, Oracle and/or its affiliates.  All rights reserved.
+
+Trace file: C:\APP\ATLAS\PRODUCT\26AI\diag\rdbms\free\free\trace\free_ora_25296.trc
+Trace file version:
+   Version 23.26.3.0.0
+   Build label:    RDBMS_23.26.3.0.0DBRU_WINDOWS.X64_260704
+Sort options: exeela  fchela  
+********************************************************************************
+count    = number of times OCI procedure was executed
+cpu      = cpu time in seconds executing 
+elapsed  = elapsed time in seconds executing
+disk     = number of physical reads of buffers from disk
+query    = number of buffers gotten for consistent read
+current  = number of buffers gotten in current mode (usually for update)
+rows     = number of rows processed by the fetch or execute call
+********************************************************************************
+
+SQL ID: 0pthvq3j8h1bj Plan Hash: 3543350059
+
+INSERT INTO AUDIT_LOG ( ACTOR_USERNAME, USERNAME, ACTION_TS, TABLE_NAME, 
+  OPERATION, RESULT, HOLIDAY_NAME, SESSION_USER, MACHINE, DETAILS, SESSION_ID 
+  ) 
+VALUES
+ ( :B5 , :B5 , SYSTIMESTAMP, :B4 , :B3 , :B2 , 
+  PKG_AUDIT.HOLIDAY_NAME_FOR_DATE(PKG_CLOCK.TODAY), SYS_CONTEXT('USERENV', 
+  'SESSION_USER'), SYS_CONTEXT('USERENV', 'HOST'), :B1 , 
+  SYS_CONTEXT('USERENV', 'SID') )
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.00       0.00          0          0          0           0
+Execute      2      0.00       0.01          0          9         24           2
+Fetch        0      0.00       0.00          0          0          0           0
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        3      0.00       0.01          0          9         24           2
+
+Misses in library cache during parse: 1
+Misses in library cache during execute: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 143     (recursive depth: 2)
+Number of plan statistics captured: 2
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         0          0          0  LOAD TABLE CONVENTIONAL  AUDIT_LOG (cr=16 pr=0 pw=0 time=12952 us starts=1 direct read=0 direct write=0)
+         1          1          1   SEQUENCE  SEQ_AUDIT_LOG (cr=1 pr=0 pw=0 time=2638 us starts=1 direct read=0 direct write=0)
+
+
+Elapsed times include waiting on following events:
+  Event waited on                             Times   Max. Wait  Total Waited
+  ----------------------------------------   Waited  ----------  ------------
+  Allocate CGA memory from OS                     2        0.00          0.00
+********************************************************************************
+
+SQL ID: 0gutwgfxdf8a6 Plan Hash: 1489851939
+
+SELECT COUNT(*) 
+FROM
+ VW_WORKFLOW_CURRENT_STATE WHERE SOURCE_ORDER_ID = :B1 AND CURRENT_STATE NOT 
+  IN ('CLOSED', 'REJECTED')
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.00       0.00          0          0          0           0
+Execute      1      0.01       0.01          0          6          0           0
+Fetch        1      0.00       0.00          0          7          0           1
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        3      0.01       0.01          0         13          0           1
+
+Misses in library cache during parse: 1
+Misses in library cache during execute: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 143     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         1          1          1  SORT AGGREGATE (cr=7 pr=0 pw=0 time=143 us starts=1 direct read=0 direct write=0)
+         0          0          0   NESTED LOOPS  (cr=7 pr=0 pw=0 time=126 us starts=1 direct read=0 direct write=0 cost=4 size=61 card=1)
+         0          0          0    NESTED LOOPS  (cr=7 pr=0 pw=0 time=124 us starts=1 direct read=0 direct write=0 cost=4 size=61 card=1)
+         0          0          0     TABLE ACCESS FULL WORKFLOW_CASES (cr=7 pr=0 pw=0 time=121 us starts=1 direct read=0 direct write=0 cost=3 size=31 card=1)
+         0          0          0     INDEX UNIQUE SCAN SYS_C008851 (cr=0 pr=0 pw=0 time=0 us starts=0 direct read=0 direct write=0 cost=0 size=0 card=1)(object id 74502)
+         0          0          0      SORT AGGREGATE (cr=0 pr=0 pw=0 time=0 us starts=0 direct read=0 direct write=0)
+         0          0          0       FIRST ROW  (cr=0 pr=0 pw=0 time=0 us starts=0 direct read=0 direct write=0 cost=2 size=26 card=1)
+         0          0          0        INDEX RANGE SCAN (MIN/MAX) IDX_WORKFLOW_STATE_CASE (cr=0 pr=0 pw=0 time=0 us starts=0 direct read=0 direct write=0 cost=2 size=26 card=1)(object id 74525)
+         0          0          0    TABLE ACCESS BY INDEX ROWID WORKFLOW_STATE (cr=0 pr=0 pw=0 time=0 us starts=0 direct read=0 direct write=0 cost=1 size=30 card=1)
+
+
+Elapsed times include waiting on following events:
+  Event waited on                             Times   Max. Wait  Total Waited
+  ----------------------------------------   Waited  ----------  ------------
+  Allocate PGA memory from OS                     2        0.00          0.00
+********************************************************************************
+
+SQL ID: 4t3n7fdj7sd75 Plan Hash: 1692557558
+
+SELECT MAX(HOLIDAY_NAME) 
+FROM
+ HOLIDAYS WHERE ( RECURRING_YEARLY = 'N' AND HOLIDAY_DATE = TRUNC(:B1 ) ) OR 
+  ( RECURRING_YEARLY = 'Y' AND TO_CHAR(HOLIDAY_DATE, 'MMDD') = 
+  TO_CHAR(TRUNC(:B1 ), 'MMDD') )
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.00       0.00          0          0          0           0
+Execute      4      0.00       0.00          0          3          0           0
+Fetch        4      0.00       0.00          0         28          0           4
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        9      0.00       0.01          0         31          0           4
+
+Misses in library cache during parse: 1
+Misses in library cache during execute: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 143     (recursive depth: 2)
+Number of plan statistics captured: 4
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         1          1          1  SORT AGGREGATE (cr=7 pr=0 pw=0 time=182 us starts=1 direct read=0 direct write=0)
+         0          0          0   TABLE ACCESS FULL HOLIDAYS (cr=7 pr=0 pw=0 time=162 us starts=1 direct read=0 direct write=0 cost=3 size=64 card=1)
+
+********************************************************************************
+
+SQL ID: c3u8kxy63h71g Plan Hash: 2861202111
+
+SELECT TO_STATE 
+FROM
+ WORKFLOW_STATE WHERE STATE_ID = ( SELECT MAX(STATE_ID) FROM WORKFLOW_STATE 
+  WHERE CASE_ID = :B1 )
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.00       0.00          0          0          0           0
+Execute      1      0.00       0.00          0          4          0           0
+Fetch        1      0.00       0.00          0          2          0           1
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        3      0.01       0.00          0          6          0           1
+
+Misses in library cache during parse: 1
+Misses in library cache during execute: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 143     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         1          1          1  TABLE ACCESS BY INDEX ROWID WORKFLOW_STATE (cr=3 pr=0 pw=0 time=79 us starts=1 direct read=0 direct write=0 cost=2 size=30 card=1)
+         1          1          1   INDEX UNIQUE SCAN SYS_C008851 (cr=2 pr=0 pw=0 time=60 us starts=1 direct read=0 direct write=0 cost=1 size=0 card=1)(object id 74502)
+         1          1          1    SORT AGGREGATE (cr=1 pr=0 pw=0 time=39 us starts=1 direct read=0 direct write=0)
+         1          1          1     FIRST ROW  (cr=1 pr=0 pw=0 time=25 us starts=1 direct read=0 direct write=0 cost=2 size=26 card=1)
+         1          1          1      INDEX RANGE SCAN (MIN/MAX) IDX_WORKFLOW_STATE_CASE (cr=1 pr=0 pw=0 time=22 us starts=1 direct read=0 direct write=0 cost=2 size=26 card=1)(object id 74525)
+
+********************************************************************************
+
+SQL ID: da6rsn916c92d Plan Hash: 1615219245
+
+INSERT INTO WORKFLOW_STATE ( CASE_ID, FROM_STATE, TO_STATE, ACTION_CODE, 
+  ACTOR_USERNAME, ACTOR_ROLE, DETAILS ) 
+VALUES
+ ( :B7 , :B6 , :B5 , :B4 , :B3 , :B2 , :B1 )
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.00       0.00          0          0          0           0
+Execute      1      0.00       0.00          0          0          8           1
+Fetch        0      0.00       0.00          0          0          0           0
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        2      0.00       0.00          0          0          8           1
+
+Misses in library cache during parse: 1
+Misses in library cache during execute: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 143     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         0          0          0  LOAD TABLE CONVENTIONAL  WORKFLOW_STATE (cr=9 pr=0 pw=0 time=9990 us starts=1 direct read=0 direct write=0)
+         1          1          1   SEQUENCE  SEQ_WORKFLOW_STATE (cr=1 pr=0 pw=0 time=2546 us starts=1 direct read=0 direct write=0)
+
+********************************************************************************
+
+SQL ID: bcgfhs0v3jtks Plan Hash: 1615219245
+
+INSERT INTO WORKFLOW_STATE ( CASE_ID, FROM_STATE, TO_STATE, ACTION_CODE, 
+  ACTOR_USERNAME, ACTOR_ROLE, DETAILS ) 
+VALUES
+ ( :B3 , NULL, 'INTAKE', 'CREATE_CASE', :B2 , :B1 , 'Workflow case created 
+  from existing order.' )
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.00       0.00          0          0          0           0
+Execute      1      0.00       0.00          0          1          9           1
+Fetch        0      0.00       0.00          0          0          0           0
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        2      0.00       0.00          0          1          9           1
+
+Misses in library cache during parse: 1
+Misses in library cache during execute: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 143     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         0          0          0  LOAD TABLE CONVENTIONAL  WORKFLOW_STATE (cr=12 pr=0 pw=0 time=13329 us starts=1 direct read=0 direct write=0)
+         1          1          1   SEQUENCE  SEQ_WORKFLOW_STATE (cr=1 pr=0 pw=0 time=2499 us starts=1 direct read=0 direct write=0)
+
+********************************************************************************
+
+SQL ID: anb1art1kaprw Plan Hash: 1692557558
+
+SELECT /* OPT_DYN_SAMP */ /*+ ALL_ROWS IGNORE_WHERE_CLAUSE 
+  RESULT_CACHE(SNAPSHOT=3600) opt_param('parallel_execution_enabled', 'false')
+   NO_PARALLEL(SAMPLESUB) NO_PARALLEL_INDEX(SAMPLESUB) NO_SQL_TUNE */ 
+  NVL(SUM(C1),0), NVL(SUM(C2),0) 
+FROM
+ (SELECT /*+ IGNORE_WHERE_CLAUSE NO_PARALLEL("HOLIDAYS") FULL("HOLIDAYS") 
+  NO_PARALLEL_INDEX("HOLIDAYS") */ 1 AS C1, CASE WHEN 
+  "HOLIDAYS"."HOLIDAY_DATE"=TRUNC(:B1) AND "HOLIDAYS"."RECURRING_YEARLY"='N' 
+  OR "HOLIDAYS"."RECURRING_YEARLY"='Y' AND TO_CHAR("HOLIDAYS"."HOLIDAY_DATE",
+  'MMDD')=TO_CHAR(TRUNC(:B2),'MMDD') THEN 1 ELSE 0 END AS C2 FROM 
+  "ORDER_OWNER"."HOLIDAYS" "HOLIDAYS") SAMPLESUB
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.00       0.00          0          0          0           0
+Execute      1      0.00       0.00          0          0          0           0
+Fetch        1      0.00       0.00          0          7          0           1
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        3      0.01       0.00          0          7          0           1
+
+Misses in library cache during parse: 1
+Misses in library cache during execute: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 143     (recursive depth: 4)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         1          1          1  RESULT CACHE  bvff035tvqh756p7dj4ay1zv6j (cr=7 pr=0 pw=0 time=1529 us starts=1 direct read=0 direct write=0)
+         1          1          1   SORT AGGREGATE (cr=7 pr=0 pw=0 time=1461 us starts=1 direct read=0 direct write=0)
+        14         14         14    TABLE ACCESS FULL HOLIDAYS (cr=7 pr=0 pw=0 time=113 us starts=1 direct read=0 direct write=0 cost=3 size=4908 card=409)
+
+
+Elapsed times include waiting on following events:
+  Event waited on                             Times   Max. Wait  Total Waited
+  ----------------------------------------   Waited  ----------  ------------
+  Allocate CGA memory from OS                     2        0.00          0.00
+  Allocate UGA memory from OS                     6        0.00          0.00
+********************************************************************************
+
+SQL ID: 14ng7wbq0q5zh Plan Hash: 3886693981
+
+INSERT INTO WORKFLOW_ORDER_SNAPSHOTS ( CASE_ID, SOURCE_ORDER_ID, ORDER_STATUS,
+   PURCHASE_TS, APPROVED_AT, DELIVERED_CARRIER_DATE, DELIVERED_CUSTOMER_DATE, 
+  ESTIMATED_DELIVERY_DATE ) 
+VALUES
+ ( :B8 , :B7 , :B6 , :B5 , :B4 , :B3 , :B2 , :B1 )
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.00       0.00          0          0          0           0
+Execute      1      0.00       0.00          0          1          7           1
+Fetch        0      0.00       0.00          0          0          0           0
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        2      0.00       0.00          0          1          7           1
+
+Misses in library cache during parse: 1
+Misses in library cache during execute: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 143     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         0          0          0  LOAD TABLE CONVENTIONAL  WORKFLOW_ORDER_SNAPSHOTS (cr=10 pr=0 pw=0 time=9111 us starts=1 direct read=0 direct write=0)
+         1          1          1   SEQUENCE  SEQ_WORKFLOW_SNAPSHOTS (cr=1 pr=0 pw=0 time=2448 us starts=1 direct read=0 direct write=0)
+
+********************************************************************************
+
+SQL ID: f6bftdvf9tb80 Plan Hash: 0
+
+INSERT INTO WORKFLOW_CASES ( CASE_ID, CASE_REFERENCE, SOURCE_ORDER_ID, 
+  CREATED_BY, SOURCE_DETAILS ) 
+VALUES
+ ( :B4 , 'CASE-' || LPAD(:B4 , 8, '0'), :B3 , :B2 , :B1 )
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.00       0.00          0          0          0           0
+Execute      1      0.00       0.00          0          1         10           1
+Fetch        0      0.00       0.00          0          0          0           0
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        2      0.00       0.00          0          1         10           1
+
+Misses in library cache during parse: 1
+Misses in library cache during execute: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 143     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         0          0          0  LOAD TABLE CONVENTIONAL  WORKFLOW_CASES (cr=26 pr=0 pw=0 time=36848 us starts=1 direct read=0 direct write=0)
+
+
+Elapsed times include waiting on following events:
+  Event waited on                             Times   Max. Wait  Total Waited
+  ----------------------------------------   Waited  ----------  ------------
+  Allocate PGA memory from OS                     1        0.00          0.00
+********************************************************************************
+
+SQL ID: 8gn5mspd7vahr Plan Hash: 661309501
+
+SELECT /* OPT_DYN_SAMP */ /*+ ALL_ROWS IGNORE_WHERE_CLAUSE 
+  RESULT_CACHE(SNAPSHOT=3600) opt_param('parallel_execution_enabled', 'false')
+   NO_PARALLEL(SAMPLESUB) NO_PARALLEL_INDEX(SAMPLESUB) NO_SQL_TUNE */ 
+  NVL(SUM(C1),:"SYS_B_0"), NVL(SUM(C2),:"SYS_B_1") 
+FROM
+ (SELECT /*+ IGNORE_WHERE_CLAUSE NO_PARALLEL("S") FULL("S") 
+  NO_PARALLEL_INDEX("S") */ :"SYS_B_2" AS C1, CASE WHEN 
+  "S"."TO_STATE"<>:"SYS_B_3" AND "S"."TO_STATE"<>:"SYS_B_4" THEN :"SYS_B_5" 
+  ELSE :"SYS_B_6" END AS C2 FROM "ORDER_OWNER"."WORKFLOW_STATE" "S") 
+  SAMPLESUB
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        2      0.00       0.00          0          0          0           0
+Execute      2      0.00       0.00          0          0          0           0
+Fetch        2      0.00       0.00          0          0          0           2
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        6      0.00       0.00          0          0          0           2
+
+Misses in library cache during parse: 1
+Misses in library cache during execute: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 143     (recursive depth: 2)
+Number of plan statistics captured: 2
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         1          1          1  RESULT CACHE  57jx5uyp0zw8x4jqtgbgab9rff (cr=0 pr=0 pw=0 time=64 us starts=1 direct read=0 direct write=0)
+         0          0          0   SORT AGGREGATE (cr=0 pr=0 pw=0 time=0 us starts=0 direct read=0 direct write=0)
+         0          0          0    TABLE ACCESS FULL WORKFLOW_STATE (cr=0 pr=0 pw=0 time=0 us starts=0 direct read=0 direct write=0 cost=2 size=1394 card=82)
+
+********************************************************************************
+
+SQL ID: 9sk82sd63h8sc Plan Hash: 2477825499
+
+SELECT ROLE_CODE 
+FROM
+ USERS WHERE USERNAME = :B1 AND ACTIVE_FLAG = 'Y'
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.00       0.00          0          0          0           0
+Execute      4      0.00       0.00          0          0          0           0
+Fetch        4      0.00       0.00          0          8          0           4
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        9      0.00       0.00          0          8          0           4
+
+Misses in library cache during parse: 1
+Misses in library cache during execute: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 143     (recursive depth: 1)
+Number of plan statistics captured: 4
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         1          1          1  TABLE ACCESS BY INDEX ROWID USERS (cr=2 pr=0 pw=0 time=18 us starts=1 direct read=0 direct write=0 cost=1 size=57 card=1)
+         1          1          1   INDEX UNIQUE SCAN SYS_C008829 (cr=1 pr=0 pw=0 time=8 us starts=1 direct read=0 direct write=0 cost=1 size=0 card=1)(object id 74495)
+
+
+Elapsed times include waiting on following events:
+  Event waited on                             Times   Max. Wait  Total Waited
+  ----------------------------------------   Waited  ----------  ------------
+  Allocate CGA memory from OS                     2        0.00          0.00
+********************************************************************************
+
+SQL ID: 58mku1y8bd4zp Plan Hash: 3543350059
+
+INSERT INTO AUDIT_LOG ( ACTOR_USERNAME, ACTOR_ROLE, TABLE_NAME, OPERATION, 
+  RESULT, DETAILS, SESSION_ID ) 
+VALUES
+ ( :B6 , :B5 , :B4 , :B3 , :B2 , :B1 , SYS_CONTEXT('USERENV', 'SID') )
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.00       0.00          0          0          0           0
+Execute      1      0.00       0.00          0          0          9           1
+Fetch        0      0.00       0.00          0          0          0           0
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        2      0.00       0.00          0          0          9           1
+
+Misses in library cache during parse: 1
+Misses in library cache during execute: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 143     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         0          0          0  LOAD TABLE CONVENTIONAL  AUDIT_LOG (cr=1 pr=0 pw=0 time=2607 us starts=1 direct read=0 direct write=0)
+         1          1          1   SEQUENCE  SEQ_AUDIT_LOG (cr=1 pr=0 pw=0 time=2408 us starts=1 direct read=0 direct write=0)
+
+********************************************************************************
+
+SQL ID: 0s92pbypkv8fk Plan Hash: 3427605944
+
+SELECT /* OPT_DYN_SAMP */ /*+ ALL_ROWS  RESULT_CACHE(SNAPSHOT=3600) 
+  opt_param('parallel_execution_enabled', 'false') NO_PARALLEL(SAMPLESUB) 
+  NO_PARALLEL_INDEX(SAMPLESUB) NO_SQL_TUNE */ NVL(SUM(C1),0), NVL(SUM(C2),0), 
+  NVL(SUM(C3),0) 
+FROM
+ (SELECT /*+ NO_PARALLEL("WORKFLOW_STATE") INDEX("WORKFLOW_STATE" 
+  IDX_WORKFLOW_STATE_CASE) NO_PARALLEL_INDEX("WORKFLOW_STATE") */ 1 AS C1, 1 
+  AS C2, 1 AS C3  FROM "ORDER_OWNER"."WORKFLOW_STATE" "WORKFLOW_STATE" WHERE 
+  "WORKFLOW_STATE"."CASE_ID"=:B1 AND ROWNUM <= 2500) SAMPLESUB
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.00       0.00          0          0          0           0
+Execute      1      0.00       0.00          0          0          0           0
+Fetch        1      0.00       0.00          0          1          0           1
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        3      0.00       0.00          0          1          0           1
+
+Misses in library cache during parse: 1
+Misses in library cache during execute: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 143     (recursive depth: 2)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         1          1          1  RESULT CACHE  fm1f3vqbyxqtn60xzbvf33rg9j (cr=1 pr=0 pw=0 time=72 us starts=1 direct read=0 direct write=0)
+         1          1          1   SORT AGGREGATE (cr=1 pr=0 pw=0 time=33 us starts=1 direct read=0 direct write=0)
+         1          1          1    VIEW  (cr=1 pr=0 pw=0 time=25 us starts=1 direct read=0 direct write=0 cost=1 size=9 card=1)
+         1          1          1     COUNT STOPKEY (cr=1 pr=0 pw=0 time=22 us starts=1 direct read=0 direct write=0)
+         1          1          1      INDEX RANGE SCAN IDX_WORKFLOW_STATE_CASE (cr=1 pr=0 pw=0 time=17 us starts=1 direct read=0 direct write=0 cost=2 size=13 card=1)(object id 74525)
+
+********************************************************************************
+
+SQL ID: 7r694fmc2dasd Plan Hash: 2190439768
+
+SELECT /* OPT_DYN_SAMP */ /*+ ALL_ROWS IGNORE_WHERE_CLAUSE 
+  RESULT_CACHE(SNAPSHOT=3600) opt_param('parallel_execution_enabled', 'false')
+   NO_PARALLEL(SAMPLESUB) NO_PARALLEL_INDEX(SAMPLESUB) NO_SQL_TUNE */ 
+  NVL(SUM(C1),0), NVL(SUM(C2),0) 
+FROM
+ (SELECT /*+ IGNORE_WHERE_CLAUSE NO_PARALLEL("C") FULL("C") 
+  NO_PARALLEL_INDEX("C") */ 1 AS C1, CASE WHEN "C"."SOURCE_ORDER_ID"=:B1 THEN 
+  1 ELSE 0 END AS C2 FROM "ORDER_OWNER"."WORKFLOW_CASES" "C") SAMPLESUB
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        2      0.00       0.00          0          0          0           0
+Execute      2      0.00       0.00          0          0          0           0
+Fetch        2      0.00       0.00          0          7          0           2
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        6      0.00       0.00          0          7          0           2
+
+Misses in library cache during parse: 1
+Misses in library cache during execute: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 143     (recursive depth: 2)
+Number of plan statistics captured: 2
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         1          1          1  RESULT CACHE  dt7fm9a4w42p938gcngqn31ksy (cr=4 pr=0 pw=0 time=277 us starts=1 direct read=0 direct write=0)
+         0          0          1   SORT AGGREGATE (cr=4 pr=0 pw=0 time=214 us starts=0 direct read=0 direct write=0)
+         0          2          5    TABLE ACCESS FULL WORKFLOW_CASES (cr=4 pr=0 pw=0 time=62 us starts=0 direct read=0 direct write=0 cost=2 size=1476 card=82)
+
+
+Elapsed times include waiting on following events:
+  Event waited on                             Times   Max. Wait  Total Waited
+  ----------------------------------------   Waited  ----------  ------------
+  Allocate CGA memory from OS                     1        0.00          0.00
+  Allocate UGA memory from OS                     1        0.00          0.00
+********************************************************************************
+
+SQL ID: 7h9fun28jwj6d Plan Hash: 3543350059
+
+INSERT INTO AUDIT_LOG ( ACTOR_USERNAME, USERNAME, ACTION_TS, TABLE_NAME, 
+  OPERATION, RESULT, HOLIDAY_NAME, SESSION_USER, MACHINE, DETAILS, SESSION_ID 
+  ) 
+VALUES
+ ( :B1 , :B2 , SYSTIMESTAMP, :B3 , :B4 , :B5 , :B6 , SYS_CONTEXT('USERENV', 
+  'SESSION_USER'), SYS_CONTEXT('USERENV', 'HOST'), :B7 , 
+  SYS_CONTEXT('USERENV', 'SID') )
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.00       0.00          0          0          0           0
+Execute      2      0.00       0.00          0          3         19           2
+Fetch        0      0.00       0.00          0          0          0           0
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        3      0.00       0.00          0          3         19           2
+
+Misses in library cache during parse: 1
+Misses in library cache during execute: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 143     (recursive depth: 2)
+Number of plan statistics captured: 2
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         0          0          0  LOAD TABLE CONVENTIONAL  AUDIT_LOG (cr=1 pr=0 pw=0 time=3080 us starts=1 direct read=0 direct write=0)
+         1          1          1   SEQUENCE  SEQ_AUDIT_LOG (cr=1 pr=0 pw=0 time=2820 us starts=1 direct read=0 direct write=0)
+
+********************************************************************************
+
+SQL ID: 7jb0wn1k2w7dp Plan Hash: 4278167034
+
+SELECT TO_STATE, REQUIRED_ROLE 
+FROM
+ WORKFLOW_TRANSITION_RULES WHERE FROM_STATE = :B2 AND ACTION_CODE = :B1 
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.00       0.00          0          0          0           0
+Execute      1      0.00       0.00          0          0          0           0
+Fetch        1      0.00       0.00          0          2          0           1
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        3      0.00       0.00          0          2          0           1
+
+Misses in library cache during parse: 1
+Misses in library cache during execute: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 143     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         1          1          1  TABLE ACCESS BY INDEX ROWID WORKFLOW_TRANSITION_RULES (cr=2 pr=0 pw=0 time=27 us starts=1 direct read=0 direct write=0 cost=1 size=68 card=1)
+         1          1          1   INDEX UNIQUE SCAN PK_WORKFLOW_TRANSITION (cr=1 pr=0 pw=0 time=17 us starts=1 direct read=0 direct write=0 cost=1 size=0 card=1)(object id 74504)
+
+********************************************************************************
+
+SQL ID: 1dcppbtxgbbxm Plan Hash: 661309501
+
+SELECT /* OPT_DYN_SAMP */ /*+ ALL_ROWS IGNORE_WHERE_CLAUSE 
+  RESULT_CACHE(SNAPSHOT=3600) opt_param('parallel_execution_enabled', 'false')
+   NO_PARALLEL(SAMPLESUB) NO_PARALLEL_INDEX(SAMPLESUB) NO_SQL_TUNE */ 
+  NVL(SUM(C1),0), NVL(SUM(C2),0) 
+FROM
+ (SELECT /*+ IGNORE_WHERE_CLAUSE NO_PARALLEL("WORKFLOW_STATE") 
+  FULL("WORKFLOW_STATE") NO_PARALLEL_INDEX("WORKFLOW_STATE") */ 1 AS C1, CASE 
+  WHEN "WORKFLOW_STATE"."CASE_ID"=:B1 THEN 1 ELSE 0 END AS C2 FROM 
+  "ORDER_OWNER"."WORKFLOW_STATE" "WORKFLOW_STATE") SAMPLESUB
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.00       0.00          0          0          0           0
+Execute      1      0.00       0.00          0          0          0           0
+Fetch        1      0.00       0.00          0          7          0           1
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        3      0.00       0.00          0          7          0           1
+
+Misses in library cache during parse: 1
+Misses in library cache during execute: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 143     (recursive depth: 2)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         1          1          1  RESULT CACHE  24ajs7h8ys6vz34pd82ag2xg7q (cr=7 pr=0 pw=0 time=278 us starts=1 direct read=0 direct write=0)
+         1          1          1   SORT AGGREGATE (cr=7 pr=0 pw=0 time=202 us starts=1 direct read=0 direct write=0)
+        29         29         29    TABLE ACCESS FULL WORKFLOW_STATE (cr=7 pr=0 pw=0 time=120 us starts=1 direct read=0 direct write=0 cost=2 size=1066 card=82)
+
+********************************************************************************
+
+SQL ID: 5pux54h7xzq3j Plan Hash: 661309501
+
+SELECT /* OPT_DYN_SAMP */ /*+ ALL_ROWS IGNORE_WHERE_CLAUSE 
+  RESULT_CACHE(SNAPSHOT=3600) opt_param('parallel_execution_enabled', 'false')
+   NO_PARALLEL(SAMPLESUB) NO_PARALLEL_INDEX(SAMPLESUB) NO_SQL_TUNE */ 
+  NVL(SUM(C1),:"SYS_B_0"), NVL(SUM(C2),:"SYS_B_1") 
+FROM
+ (SELECT /*+ NO_PARALLEL("WORKFLOW_STATE") FULL("WORKFLOW_STATE") 
+  NO_PARALLEL_INDEX("WORKFLOW_STATE") */ :"SYS_B_2" AS C1, :"SYS_B_3" AS C2 
+  FROM "ORDER_OWNER"."WORKFLOW_STATE" "WORKFLOW_STATE") SAMPLESUB
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.00       0.00          0          0          0           0
+Execute      1      0.00       0.00          0          0          0           0
+Fetch        1      0.00       0.00          0          0          0           1
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        3      0.00       0.00          0          0          0           1
+
+Misses in library cache during parse: 1
+Misses in library cache during execute: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 143     (recursive depth: 2)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         1          1          1  RESULT CACHE  3mhzqva4fjbd42z9bubau1mk8b (cr=0 pr=0 pw=0 time=20 us starts=1 direct read=0 direct write=0)
+         0          0          0   SORT AGGREGATE (cr=0 pr=0 pw=0 time=0 us starts=0 direct read=0 direct write=0)
+         0          0          0    TABLE ACCESS FULL WORKFLOW_STATE (cr=0 pr=0 pw=0 time=0 us starts=0 direct read=0 direct write=0 cost=2 size=0 card=82)
+
+********************************************************************************
+
+SQL ID: 8nbx6dnnvuhd2 Plan Hash: 2589711737
+
+SELECT ORDER_STATUS, PURCHASE_TS, APPROVED_AT, DELIVERED_CARRIER_DATE, 
+  DELIVERED_CUSTOMER_DATE, ESTIMATED_DELIVERY_DATE 
+FROM
+ ORDERS WHERE ORDER_ID = :B1 
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.00       0.00          0          0          0           0
+Execute      1      0.00       0.00          0          0          0           0
+Fetch        1      0.00       0.00          0          3          0           1
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        3      0.00       0.00          0          3          0           1
+
+Misses in library cache during parse: 1
+Misses in library cache during execute: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 143     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         1          1          1  TABLE ACCESS BY INDEX ROWID ORDERS (cr=3 pr=0 pw=0 time=47 us starts=1 direct read=0 direct write=0 cost=2 size=98 card=1)
+         1          1          1   INDEX UNIQUE SCAN SYS_C008722 (cr=2 pr=0 pw=0 time=32 us starts=1 direct read=0 direct write=0 cost=1 size=0 card=1)(object id 73120)
+
+********************************************************************************
+
+SQL ID: gz3rhb4wjh2tg Plan Hash: 661309501
+
+SELECT /* OPT_DYN_SAMP */ /*+ ALL_ROWS IGNORE_WHERE_CLAUSE 
+  RESULT_CACHE(SNAPSHOT=3600) opt_param('parallel_execution_enabled', 'false')
+   NO_PARALLEL(SAMPLESUB) NO_PARALLEL_INDEX(SAMPLESUB) NO_SQL_TUNE */ 
+  NVL(SUM(C1),:"SYS_B_0"), NVL(SUM(C2),:"SYS_B_1") 
+FROM
+ (SELECT /*+ NO_PARALLEL("S2") FULL("S2") NO_PARALLEL_INDEX("S2") */ 
+  :"SYS_B_2" AS C1, :"SYS_B_3" AS C2 FROM "ORDER_OWNER"."WORKFLOW_STATE" "S2")
+   SAMPLESUB
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        2      0.00       0.00          0          0          0           0
+Execute      2      0.00       0.00          0          0          0           0
+Fetch        2      0.00       0.00          0          0          0           2
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        6      0.00       0.00          0          0          0           2
+
+Misses in library cache during parse: 1
+Misses in library cache during execute: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 143     (recursive depth: 2)
+Number of plan statistics captured: 2
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         1          1          1  RESULT CACHE  6uwrdnhhdranp87zhw6y29bw23 (cr=0 pr=0 pw=0 time=22 us starts=1 direct read=0 direct write=0)
+         0          0          0   SORT AGGREGATE (cr=0 pr=0 pw=0 time=0 us starts=0 direct read=0 direct write=0)
+         0          0          0    TABLE ACCESS FULL WORKFLOW_STATE (cr=0 pr=0 pw=0 time=0 us starts=0 direct read=0 direct write=0 cost=2 size=0 card=82)
+
+********************************************************************************
+
+SQL ID: fbnsszmxf8zsj Plan Hash: 1614039807
+
+SELECT COUNT(*) 
+FROM
+ ORDERS WHERE ORDER_ID = :B1 
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.00       0.00          0          0          0           0
+Execute      1      0.00       0.00          0          1          0           0
+Fetch        1      0.00       0.00          0          2          0           1
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        3      0.00       0.00          0          3          0           1
+
+Misses in library cache during parse: 1
+Misses in library cache during execute: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 143     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         1          1          1  SORT AGGREGATE (cr=2 pr=0 pw=0 time=125 us starts=1 direct read=0 direct write=0)
+         1          1          1   INDEX UNIQUE SCAN SYS_C008722 (cr=2 pr=0 pw=0 time=109 us starts=1 direct read=0 direct write=0 cost=1 size=33 card=1)(object id 73120)
+
+********************************************************************************
+
+SQL ID: 8ggw94h7mvxd7 Plan Hash: 0
+
+COMMIT
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        3      0.00       0.00          0          0          0           0
+Execute      5      0.00       0.00          0          0          5           0
+Fetch        0      0.00       0.00          0          0          0           0
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        8      0.00       0.00          0          0          5           0
+
+Misses in library cache during parse: 0
+Parsing user id: 143     (recursive depth: 1)
+********************************************************************************
+
+SQL ID: cpd77ukcd65g1 Plan Hash: 3417142062
+
+SELECT SEQ_WORKFLOW_CASES.NEXTVAL 
+FROM
+ "SYS"."DUAL"
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.00       0.00          0          0          0           0
+Execute      1      0.00       0.00          0          0          0           0
+Fetch        1      0.00       0.00          0          0          1           1
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        3      0.00       0.00          0          0          1           1
+
+Misses in library cache during parse: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 143     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         1          1          1  SEQUENCE  SEQ_WORKFLOW_CASES (cr=232 pr=1 pw=0 time=108331 us starts=1 direct read=0 direct write=0)
+         1          1          1   FAST DUAL  (cr=0 pr=0 pw=0 time=3 us starts=1 direct read=0 direct write=0 cost=2 size=0 card=1)
+
+
+
+
+********************************************************************************
+
+OVERALL TOTALS FOR ALL NON-RECURSIVE STATEMENTS
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        0      0.00       0.00          0          0          0           0
+Execute      0      0.00       0.00          0          0          0           0
+Fetch        0      0.00       0.00          0          0          0           0
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        0      0.00       0.00          0          0          0           0
+
+Misses in library cache during parse: 0
+
+Elapsed times include waiting on following events:
+  Event waited on                             Times   Max. Wait  Total Waited
+  ----------------------------------------   Waited  ----------  ------------
+  Allocate UGA memory from OS                     1        0.00          0.00
+  Allocate CGA memory from OS                     3        0.00          0.00
+
+
+OVERALL TOTALS FOR ALL RECURSIVE STATEMENTS
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse       49      0.05       0.06          0         45          0           0
+Execute    118      0.14       0.20          0         38        109          18
+Fetch      152      0.01       0.03          1        346          1         170
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total      319      0.20       0.29          1        429        110         188
+
+Misses in library cache during parse: 29
+Misses in library cache during execute: 28
+
+Elapsed times include waiting on following events:
+  Event waited on                             Times   Max. Wait  Total Waited
+  ----------------------------------------   Waited  ----------  ------------
+  Allocate UGA memory from OS                    23        0.00          0.00
+  Allocate CGA memory from OS                    11        0.00          0.00
+  Allocate PGA memory from OS                     3        0.00          0.00
+  asynch descriptor resize                        1        0.00          0.00
+  Disk file operations I/O                        1        0.02          0.02
+  db file sequential read                         1        0.00          0.00
+
+   26  user  SQL statements in session.
+   23  internal SQL statements in session.
+   49  SQL statements in session.
+********************************************************************************
+Trace file: C:\APP\ATLAS\PRODUCT\26AI\diag\rdbms\free\free\trace\free_ora_25296.trc
+Trace file compatibility: 12.2.0.0
+Sort options: exeela  fchela  
+       1  session in tracefile.
+      26  user  SQL statements in trace file.
+      23  internal SQL statements in trace file.
+      49  SQL statements in trace file.
+      45  unique SQL statements in trace file.
+    2751  lines in trace file.
+       0  elapsed seconds in trace file.
+
+

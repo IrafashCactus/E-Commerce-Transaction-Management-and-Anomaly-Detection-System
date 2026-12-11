@@ -1,114 +1,66 @@
-﻿# Data Dictionary  Logical Design
+# Data dictionary
 
-## 1. `product_categories`
-| Column | Type | Required | Unique | Meaning |
-| :--- | :--- | :--- | :--- | :--- |
-| category_id | VARCHAR | Yes (PK) | Yes | Portuguese category name |
-| category_name_en | VARCHAR | Yes | No | English translation |
+## Source tables
 
-## 2. `geolocation`
-| Column | Type | Required | Unique | Meaning |
-| :--- | :--- | :--- | :--- | :--- |
-| zip_prefix | VARCHAR | Yes (PK) | Yes | First 5 digits of zip code |
-| lat | NUMBER | Yes | No | Latitude |
-| lng | NUMBER | Yes | No | Longitude |
-| city | VARCHAR | Yes | No | City name |
-| state | VARCHAR | Yes | No | 2-letter state code |
+| Table | Column | Type | Null | Description | FK |
+|---|---|---|---|---|---|
+| CUSTOMERS | customer_id | VARCHAR2(32) | No | Unique order customer identifier | - |
+| CUSTOMERS | customer_unique_id | VARCHAR2(32) | No | Customer person identifier | - |
+| CUSTOMERS | zip_prefix | VARCHAR2(5) | Yes | ZIP prefix | GEOLOCATION |
+| ORDERS | order_id | VARCHAR2(32) | No | Source order identifier | - |
+| ORDERS | customer_id | VARCHAR2(32) | No | Customer for the order | CUSTOMERS |
+| ORDERS | order_status | VARCHAR2(20) | No | Source status | - |
+| ORDERS | purchase_ts | TIMESTAMP | No | Purchase timestamp | - |
+| ORDER_ITEMS | order_id | VARCHAR2(32) | No | Source order | ORDERS |
+| ORDER_ITEMS | order_item_id | NUMBER | No | Item sequence | - |
+| ORDER_ITEMS | product_id | VARCHAR2(32) | No | Product | PRODUCTS |
+| ORDER_ITEMS | seller_id | VARCHAR2(32) | No | Seller | SELLERS |
+| ORDER_ITEMS | price | NUMBER(10,2) | No | Item price | - |
+| ORDER_ITEMS | freight_value | NUMBER(10,2) | No | Freight value | - |
+| PAYMENTS | order_id | VARCHAR2(32) | No | Source order | ORDERS |
+| PAYMENTS | payment_sequential | NUMBER | No | Payment sequence | - |
+| PAYMENTS | payment_value | NUMBER(10,2) | No | Payment amount | - |
+| REVIEWS | review_id | VARCHAR2(32) | No | Review identifier | - |
+| REVIEWS | order_id | VARCHAR2(32) | No | Source order | ORDERS |
+| REVIEWS | review_score | NUMBER(1) | No | Review score | - |
+| PRODUCTS | product_id | VARCHAR2(32) | No | Product identifier | - |
+| PRODUCTS | category_id | VARCHAR2(50) | Yes | Product category | PRODUCT_CATEGORIES |
+| SELLERS | seller_id | VARCHAR2(32) | No | Seller identifier | - |
+| PRODUCT_CATEGORIES | category_id | VARCHAR2(50) | No | Category identifier | - |
+| GEOLOCATION | zip_prefix | VARCHAR2(5) | No | ZIP prefix | - |
 
-## 3. `customers`
-| Column | Type | Required | Unique | Meaning |
-| :--- | :--- | :--- | :--- | :--- |
-| customer_id | VARCHAR | Yes (PK) | Yes | Unique per order |
-| customer_unique_id | VARCHAR | Yes | No | Unique per person |
-| zip_prefix | VARCHAR | Yes (FK) | No | Links to geolocation |
-| city | VARCHAR | Yes | No | City name |
-| state | VARCHAR | Yes | No | State code |
+## Workflow tables
 
-## 4. `sellers`
-| Column | Type | Required | Unique | Meaning |
-| :--- | :--- | :--- | :--- | :--- |
-| seller_id | VARCHAR | Yes (PK) | Yes | Unique seller ID |
-| zip_prefix | VARCHAR | Yes (FK) | No | Links to geolocation |
-| city | VARCHAR | Yes | No | City name |
-| state | VARCHAR | Yes | No | State code |
-
-## 5. `products`
-| Column | Type | Required | Unique | Meaning |
-| :--- | :--- | :--- | :--- | :--- |
-| product_id | VARCHAR | Yes (PK) | Yes | Unique product ID |
-| category_id | VARCHAR | No (FK) | No | Links to product_categories |
-| name_length | NUMBER | No | No | Length of product name |
-| description_length | NUMBER | No | No | Length of description |
-| photos_qty | NUMBER | No | No | Number of photos |
-| weight_g | NUMBER | No | No | Weight in grams |
-| length_cm | NUMBER | No | No | Length in cm |
-| height_cm | NUMBER | No | No | Height in cm |
-| width_cm | NUMBER | No | No | Width in cm |
-
-## 6. `orders`
-| Column | Type | Required | Unique | Meaning |
-| :--- | :--- | :--- | :--- | :--- |
-| order_id | VARCHAR | Yes (PK) | Yes | Unique order ID |
-| customer_id | VARCHAR | Yes (FK) | No | Links to customers |
-| order_status | VARCHAR | Yes | No | Current status |
-| purchase_ts | TIMESTAMP | Yes | No | When order was placed |
-| approved_at | TIMESTAMP | No | No | When payment approved |
-| delivered_carrier_date | TIMESTAMP | No | No | Handoff to carrier |
-| delivered_customer_date | TIMESTAMP | No | No | Delivered to customer |
-| estimated_delivery_date | TIMESTAMP | Yes | No | Promised delivery date |
-
-## 7. `order_items`
-| Column | Type | Required | Unique | Meaning |
-| :--- | :--- | :--- | :--- | :--- |
-| order_id | VARCHAR | Yes (PK) | No | Links to orders |
-| order_item_id | NUMBER | Yes (PK) | No | Line number (1, 2, 3...) |
-| product_id | VARCHAR | Yes (FK) | No | Links to products |
-| seller_id | VARCHAR | Yes (FK) | No | Links to sellers |
-| shipping_limit_date | TIMESTAMP | Yes | No | Seller's deadline to ship |
-| price | NUMBER | Yes | No | Item price (BRL) |
-| freight_value | NUMBER | Yes | No | Shipping cost (BRL) |
-
-## 8. `payments`
-| Column | Type | Required | Unique | Meaning |
-| :--- | :--- | :--- | :--- | :--- |
-| order_id | VARCHAR | Yes (PK) | No | Links to orders |
-| payment_sequential | NUMBER | Yes (PK) | No | Sequence (1, 2...) |
-| payment_type | VARCHAR | Yes | No | credit_card, boleto, voucher, debit_card, refund (design extension) |
-| payment_installments | NUMBER | Yes | No | Number of installments |
-| payment_value | NUMBER | Yes | No | Payment amount (BRL) |
-
-## 9. `reviews`
-| Column | Type | Required | Unique | Meaning |
-| :--- | :--- | :--- | :--- | :--- |
-| review_id | VARCHAR | Yes (PK) | Yes | Unique review ID |
-| order_id | VARCHAR | Yes (FK) | No | Links to orders |
-| review_score | NUMBER | Yes | No | 1 to 5 stars |
-| comment_title | VARCHAR | No | No | Short title |
-| comment_message | VARCHAR | No | No | Full review text |
-| creation_date | DATE | Yes | No | Date review created |
-| answer_timestamp | TIMESTAMP | No | No | When seller responded |
-
-## 10. `anomaly_flags` (Design Extension)
-| Column | Type | Required | Unique | Meaning |
-| :--- | :--- | :--- | :--- | :--- |
-| flag_id | NUMBER | Yes (PK) | Yes | Auto-increment ID |
-| order_id | VARCHAR | No (FK) | No | Links to orders (NULL for seller-level flags) |
-| seller_id | VARCHAR | No (FK) | No | Links to sellers (only for seller-level flags) |
-| rule_code | VARCHAR | Yes | No | e.g., ANOM_PAY_MISMATCH |
-| severity | VARCHAR | Yes | No | CRITICAL, HIGH, MEDIUM (values verified in the deployed findings) |
-| status | VARCHAR | Yes | No | new, investigating, resolved, closed |
-| detected_at | TIMESTAMP | Yes | No | When flag was raised |
-| resolved_at | TIMESTAMP | No | No | When flag was closed |
-| previous_order_status | VARCHAR | No | No | Status before on_hold |
-| details | VARCHAR | No | No | Human-readable explanation |
-
-## 11. `audit_log` (Design Extension)
-| Column | Type | Required | Unique | Meaning |
-| :--- | :--- | :--- | :--- | :--- |
-| audit_id | NUMBER | Yes (PK) | Yes | Auto-increment ID |
-| table_name | VARCHAR | Yes | No | Table that was changed |
-| action | VARCHAR | Yes | No | INSERT, UPDATE, DELETE, UPDATE_STATUS |
-| ref_id | VARCHAR | No | No | Primary key of affected row |
-| user_id | VARCHAR | No | No | Database user |
-| details | VARCHAR | No | No | Description of change |
-| action_ts | TIMESTAMP | Yes | No | When action occurred |
+| Table | Column | Type | Null | Description | FK |
+|---|---|---|---|---|---|
+| ROLES | role_code | VARCHAR2(20) | No | Application role code | - |
+| USERS | username | VARCHAR2(80) | No | Application user | ROLES |
+| WORKFLOW_CASES | case_id | NUMBER | No | Workflow case identifier | - |
+| WORKFLOW_CASES | source_order_id | VARCHAR2(32) | No | Existing source order | - |
+| WORKFLOW_CASES | created_by | VARCHAR2(80) | No | CLERK that started the case | USERS |
+| WORKFLOW_ORDER_SNAPSHOTS | case_id | NUMBER | No | Workflow case | WORKFLOW_CASES |
+| WORKFLOW_ORDER_SNAPSHOTS | order_status | VARCHAR2(20) | No | Captured source status | - |
+| WORKFLOW_STATE | case_id | NUMBER | No | Workflow case | WORKFLOW_CASES |
+| WORKFLOW_STATE | from_state | VARCHAR2(30) | Yes | Previous state | - |
+| WORKFLOW_STATE | to_state | VARCHAR2(30) | No | New state | - |
+| WORKFLOW_STATE | actor_username | VARCHAR2(80) | No | Actor | - |
+| ANOMALY_FLAGS | case_id | NUMBER | No | Workflow case | WORKFLOW_CASES |
+| ANOMALY_FLAGS | rule_code | VARCHAR2(40) | No | Detection rule | - |
+| ANOMALY_FLAGS | severity | VARCHAR2(10) | No | Finding severity | - |
+| ANOMALY_FLAGS | category | VARCHAR2(30) | No | Finding category | - |
+| ANOMALY_RESOLUTIONS | anomaly_id | NUMBER | No | Finding | ANOMALY_FLAGS |
+| ANOMALY_RESOLUTIONS | resolution | VARCHAR2(20) | No | RESOLVED, ESCALATED, or REJECTED | - |
+| DELIVERY_EVENTS | case_id | NUMBER | No | Workflow case | WORKFLOW_CASES |
+| DELIVERY_EVENTS | event_type | VARCHAR2(40) | No | Delivery event | - |
+| CLOSEOUT_EVENTS | case_id | NUMBER | No | Workflow case | WORKFLOW_CASES |
+| CLOSEOUT_EVENTS | decision | VARCHAR2(20) | No | APPROVED or REJECTED | - |
+| HOLIDAYS | holiday_date | DATE | No | Holiday date | - |
+| HOLIDAYS | recurring_yearly | CHAR(1) | No | Y or N | - |
+| AUDIT_LOG | username | VARCHAR2(80) | Yes | Application/database username | - |
+| AUDIT_LOG | action_ts | TIMESTAMP | No | Attempt timestamp | - |
+| AUDIT_LOG | table_name | VARCHAR2(128) | No | Protected table or view | - |
+| AUDIT_LOG | operation | VARCHAR2(30) | No | INSERT, UPDATE, DELETE, SELECT, or EXECUTE | - |
+| AUDIT_LOG | result | VARCHAR2(10) | No | ALLOWED or DENIED | - |
+| AUDIT_LOG | holiday_name | VARCHAR2(100) | Yes | Matching holiday | - |
+| AUDIT_LOG | session_user | VARCHAR2(80) | Yes | Oracle session user | - |
+| AUDIT_LOG | machine | VARCHAR2(256) | Yes | Oracle host machine | - |

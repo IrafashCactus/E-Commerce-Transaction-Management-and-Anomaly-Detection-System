@@ -5,7 +5,12 @@
 
 import streamlit as st
 
-from workflow_db import call_procedure, fetch_cursor, fetch_dataframe
+from workflow_db import (
+    call_procedure,
+    fetch_cursor,
+    fetch_dataframe,
+    fetch_scalar,
+)
 
 
 st.set_page_config(
@@ -42,6 +47,35 @@ actor_role = users.loc[
 ].iloc[0]
 
 st.sidebar.info(f"Selected role: **{actor_role}**")
+
+with st.sidebar.expander("Security demonstration"):
+    payload = st.text_input(
+        "Order lookup input",
+        value="' OR 1=1 --",
+    )
+    if st.button("Test SQL injection"):
+        match_count = fetch_scalar(
+            """
+            SELECT workflow_pkg.fn_order_exists(:payload)
+            FROM dual
+            """,
+            {"payload": payload},
+        )
+        if match_count == 0:
+            st.success("Injection payload treated as literal; no rows matched.")
+        else:
+            st.error("Unexpected match.")
+
+    if st.button("Test wrong-role denial"):
+        try:
+            call_procedure(
+                "WORKFLOW_PKG.START_CASE",
+                ["user_reviewer", "NO_ORDER", "Wrong-role demo"],
+            )
+            st.error("The wrong-role action unexpectedly succeeded.")
+        except Exception as error:
+            st.error("Wrong-role action denied by PL/SQL.")
+            st.exception(error)
 
 if actor_role == "CLERK":
     st.subheader("Create workflow case")
