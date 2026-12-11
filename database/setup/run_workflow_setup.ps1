@@ -30,14 +30,29 @@ Push-Location $root
 try {
     "@database/setup/07_create_order_schemas.sql $ownerPassword $appPassword" |
         & sqlplus.exe -L -s "$dbaUser/$dbaPassword@$dsn"
+    if ($LASTEXITCODE -ne 0) {
+        throw "Order schema creation failed with sqlplus exit code $LASTEXITCODE."
+    }
 
     "@database/setup/run_workflow_setup.sql" |
         & sqlplus.exe -L -s "ORDER_OWNER/$ownerPassword@$dsn"
+    if ($LASTEXITCODE -ne 0) {
+        throw "Workflow setup failed with sqlplus exit code $LASTEXITCODE."
+    }
 
     "@database/setup/03_holidays_and_audit.sql" |
         & sqlplus.exe -L -s "ORDER_OWNER/$ownerPassword@$dsn"
+    if ($LASTEXITCODE -ne 0) {
+        throw "Holiday and audit setup failed with sqlplus exit code $LASTEXITCODE."
+    }
 
-    Write-Output "Workflow schema, package, triggers, and grants created."
+    "@plsql/procedures/03_audit_api.sql`n@plsql/functions/01_f_is_holiday_or_weekend.sql`n@plsql/functions/02_f_can_modify.sql`n@plsql/functions/03_upcoming_month_holidays.sql`nEXIT" |
+        & sqlplus.exe -L -s "ORDER_OWNER/$ownerPassword@$dsn"
+    if ($LASTEXITCODE -ne 0) {
+        throw "Phase V utility setup failed with sqlplus exit code $LASTEXITCODE."
+    }
+
+    Write-Output "Workflow schema, packages, functions, triggers, and grants created."
 }
 finally {
     Pop-Location

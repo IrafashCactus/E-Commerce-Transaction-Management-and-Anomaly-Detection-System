@@ -61,11 +61,11 @@
 
 ## 5. Show the Streamlit innovation
 
-1. Open `http://localhost:8501/Workflow`.
-2. Select `user_clerk`, start a case, then select `SYSTEM`, run validation.
-3. Select `user_reviewer`, resolve anomalies and approve.
-4. Select `user_delivery`, confirm delivery.
-5. Select `user_manager`, complete close-out.
+1. Open `http://localhost:8501/Workflow` and sign in as `user_clerk`.
+2. Start a case, then enable the SYSTEM demonstration checkbox and run validation.
+3. Sign out and sign in as `user_reviewer`; resolve anomalies and approve.
+4. Sign out and sign in as `user_delivery`; confirm delivery.
+5. Sign out and sign in as `user_manager`; complete close-out.
 6. Expected output: the case moves through `VALIDATION`, `DECISION`,
    `DELIVERY`, `CLOSEOUT`, and `CLOSED`.
 

@@ -9,9 +9,9 @@ WHENEVER SQLERROR EXIT SQL.SQLCODE
 @database/setup/11_workflow_views.sql
 @plsql/triggers/wf_append_only_triggers.sql
 @database/setup/10_workflow_seed.sql
-@plsql/packages/workflow_pkg_spec.sql
-@plsql/packages/workflow_pkg_body.sql
+@plsql/procedures/01_workflow_api.sql
 @plsql/triggers/phase6_owner_test_context_pkg.sql
+@plsql/packages/pkg_clock.sql
 @plsql/triggers/phase6_owner_security_pkg.sql
 @plsql/triggers/trg_phase6_owner_simple_dml.sql
 @plsql/triggers/trg_phase6_owner_compound_dml.sql

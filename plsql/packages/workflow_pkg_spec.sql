@@ -16,6 +16,10 @@ CREATE OR REPLACE PACKAGE workflow_pkg AS
         p_order_id VARCHAR2
     ) RETURN NUMBER;
 
+    PROCEDURE normalize_case_details(
+        p_details IN OUT VARCHAR2
+    );
+
     PROCEDURE get_source_orders(
         p_actor_username VARCHAR2,
         p_cursor OUT SYS_REFCURSOR

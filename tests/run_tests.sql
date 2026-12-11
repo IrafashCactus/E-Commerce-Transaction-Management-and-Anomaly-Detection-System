@@ -3,9 +3,11 @@
 -- Group: B
 -- Project: E-Commerce Transaction Management and Anomaly Detection System
 
+WHENEVER SQLERROR EXIT SQL.SQLCODE
+
 -- Run against a disposable application schema after database setup.
-@test_anomaly_detection.sql
-@test_payment_validation.sql
-@test_order_processing.sql
-@test_triggers.sql
-@test_scheduler.sql
+@tests/test_anomaly_detection.sql
+@tests/test_payment_validation.sql
+@tests/test_order_processing.sql
+@tests/test_triggers.sql
+@tests/test_scheduler.sql

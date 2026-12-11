@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import sys
 from pathlib import Path
 from typing import Any, Iterable
 
@@ -17,19 +18,25 @@ import pandas as pd
 
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from innovation.config import load_local_environment
+
+
 DATA_DIR = ROOT / "data" / "raw"
 
 TABLES = (
-    "reviews",
-    "payments",
-    "order_items",
-    "orders",
-    "products",
-    "sellers",
-    "customers",
-    "geolocation",
     "product_categories",
+    "geolocation",
+    "customers",
+    "sellers",
+    "products",
+    "orders",
+    "order_items",
+    "payments",
+    "reviews",
 )
+
+RAW_REVIEW_RECORDS = 99_224
 
 EXPECTED_COUNTS = {
     "product_categories": 71,
@@ -40,7 +47,9 @@ EXPECTED_COUNTS = {
     "orders": 99_441,
     "order_items": 112_650,
     "payments": 103_886,
-    "reviews": 99_224,
+    # REVIEWS has review_id as its primary key. Repeated raw IDs are preserved
+    # in REVIEWS_LOAD_STAGE_CSV; the canonical table receives one per ID.
+    "reviews": 98_410,
 }
 
 
@@ -206,19 +215,6 @@ def build_rows() -> dict[str, tuple[str, list[tuple[Any, ...]]]]:
             "payment_value",
         ),
     )
-    reviews = read_csv(
-        "olist_order_reviews_dataset.csv",
-        (
-            "review_id",
-            "order_id",
-            "review_score",
-            "review_comment_title",
-            "review_comment_message",
-            "review_creation_date",
-            "review_answer_timestamp",
-        ),
-    )
-
     return {
         "product_categories": (
             """
@@ -360,26 +356,6 @@ def build_rows() -> dict[str, tuple[str, list[tuple[Any, ...]]]]:
                 for row in payments.itertuples(index=False)
             ],
         ),
-        "reviews": (
-            """
-            INSERT INTO reviews (
-                review_id, order_id, review_score, comment_title,
-                comment_message, creation_date, answer_timestamp
-            ) VALUES (:1, :2, :3, :4, :5, :6, :7)
-            """,
-            [
-                (
-                    text(row.review_id),
-                    text(row.order_id),
-                    integer(row.review_score),
-                    text(row.review_comment_title),
-                    text(row.review_comment_message),
-                    timestamp(row.review_creation_date),
-                    timestamp(row.review_answer_timestamp),
-                )
-                for row in reviews.itertuples(index=False)
-            ],
-        ),
     }
 
 
@@ -393,6 +369,14 @@ def verify(connection: oracledb.Connection) -> None:
                 raise RuntimeError(
                     f"{table}: expected {expected:,} rows, found {actual:,}"
                 )
+
+        cursor.execute("SELECT COUNT(*) FROM reviews_load_stage_csv")
+        staged_reviews = cursor.fetchone()[0]
+        if staged_reviews != RAW_REVIEW_RECORDS:
+            raise RuntimeError(
+                "reviews_load_stage_csv: expected "
+                f"{RAW_REVIEW_RECORDS:,} raw records, found {staged_reviews:,}"
+            )
 
         cursor.execute(
             """
@@ -418,6 +402,7 @@ def verify(connection: oracledb.Connection) -> None:
 
 
 def main() -> None:
+    load_local_environment()
     args = parse_args()
     if args.verify_only:
         connection = oracledb.connect(
@@ -446,6 +431,14 @@ def main() -> None:
     )
     cursor = connection.cursor()
     try:
+        cursor.execute("SELECT COUNT(*) FROM reviews_load_stage_csv")
+        staged_reviews = cursor.fetchone()[0]
+        if staged_reviews != RAW_REVIEW_RECORDS:
+            raise RuntimeError(
+                "Load raw reviews to REVIEWS_LOAD_STAGE_CSV first: "
+                f"expected {RAW_REVIEW_RECORDS:,} records, found {staged_reviews:,}."
+            )
+
         for table in TABLES:
             cursor.execute(f"SELECT COUNT(*) FROM {table}")
             existing_count = cursor.fetchone()[0]
@@ -456,8 +449,31 @@ def main() -> None:
                 )
 
         for table in TABLES:
-            sql, rows = rows_by_table[table]
-            load_frame(cursor, table, sql, rows, args.batch_size)
+            if table == "reviews":
+                cursor.execute(
+                    """
+                    INSERT INTO reviews (
+                        review_id, order_id, review_score, comment_title,
+                        comment_message, creation_date, answer_timestamp
+                    )
+                    SELECT review_id, order_id, review_score,
+                           review_comment_title, review_comment_message,
+                           review_creation_date, review_answer_timestamp
+                    FROM (
+                        SELECT staged.*,
+                               ROW_NUMBER() OVER (
+                                   PARTITION BY review_id
+                                   ORDER BY source_record_no
+                               ) AS duplicate_rank
+                        FROM reviews_load_stage_csv staged
+                    )
+                    WHERE duplicate_rank = 1
+                    """
+                )
+                print(f"reviews: loaded {cursor.rowcount:,} distinct review IDs")
+            else:
+                sql, rows = rows_by_table[table]
+                load_frame(cursor, table, sql, rows, args.batch_size)
 
         verify(connection)
         connection.commit()

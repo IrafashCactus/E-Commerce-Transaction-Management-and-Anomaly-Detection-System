@@ -38,6 +38,55 @@ The project implements:
 - Raw files: `data/raw/`
 - Dataset description and quality checks:
   [data/dataset_card.md](data/dataset_card.md)
+
+## Loading the raw reviews dataset
+
+The diagnostic reads the source as UTF-8 CSV and writes its report to
+`docs/dataset_card_reviews_diagnostic.txt`:
+
+```powershell
+python scripts/diagnose_reviews.py
+```
+
+It reports 99,224 data records across 104,720 physical lines. The raw file has
+789 duplicate `review_id` groups, so it cannot be loaded one-for-one into the
+existing `REVIEWS` table, whose `review_id` is a primary key. The current local
+table has exactly 98,410 rows, matching all distinct raw IDs. The raw CSV has
+814 excess duplicate-ID records. To retain all 99,224 records and leave
+existing rows untouched, create and load the new staging table:
+
+```powershell
+$env:DB_DSN = "localhost:1521/ecom_pdb"
+sqlplus -L IRAFASHA@localhost:1521/ecom_pdb @database/setup/02_create_reviews.sql
+sqlplus -L IRAFASHA@localhost:1521/ecom_pdb @database/setup/03_load_reviews.sql
+sqlplus -L IRAFASHA@localhost:1521/ecom_pdb @tests/verify_reviews_load.sql 99224
+```
+
+Run from the repository root. SQL*Plus prompts for its login password; the
+Python subprocess reads `DB_USER` and `DB_PASS` from the ignored local
+`innovation/.env` or process environment.
+`REVIEWS_LOAD_STAGE_CSV` must be empty before loading; the Python loader
+refuses a second append rather than clearing prior data. Python's CSV parser
+is used because SQL*Loader rejects inconsistent quote/enclosure cases in this
+file. The exact SQL*Loader probe command was:
+
+```text
+sqlldr userid=IRAFASHA@localhost:1521/ecom_pdb control=database/setup/load_reviews.ctl log=docs/reviews_sqlldr.log bad=docs/reviews_sqlldr.bad direct=true errors=1000
+```
+
+SQL*Loader loaded only 7,666 rows before reaching its error limit with
+`second enclosure string not present`; the isolated partial probe in
+`REVIEWS_LOAD_STAGE` was retained and not cleared. The tested Python fallback
+loaded all 99,224 records to `REVIEWS_LOAD_STAGE_CSV`. For well-formed CSV,
+`OPTIONALLY ENCLOSED BY '"'` handles commas and multiline comments,
+`CHAR(4000)` provides a wide comment buffer, and `CHARACTERSET UTF8` preserves
+Portuguese accents. The source is never rewritten. The attached Row D sample
+is not in this copy of the file; candidates are recorded for anomaly review.
+See [the reviews diagnostic](docs/dataset_card_reviews_diagnostic.txt),
+[the data-quality section for the Phase VI report](docs/phase6_reviews_report_snippet.md),
+and [the verification script](tests/verify_reviews_load.sql). The captured
+local output showing `ECOM_PDB` and the actual counts is in
+[reviews_load_verification.txt](docs/reviews_load_verification.txt).
 - The repository retains the source CSV files and a reproducible loader.
 
 ## Business process
@@ -137,8 +186,17 @@ Run commands from the repository root. Use a DBA account for PDB/user creation.
 4. Load source data:
 
    ```powershell
+   $env:DB_DSN = "localhost:1521/ecom_pdb"
+   sqlplus -L IRAFASHA@ecom_pdb @database/setup/02_create_reviews.sql
+   sqlplus -L IRAFASHA@ecom_pdb @database/setup/03_load_reviews.sql
    python scripts/load_data.py
    ```
+
+   The first two SQL*Plus commands prepare and load all raw review records into
+   `REVIEWS_LOAD_STAGE_CSV`. The Python loader then inserts one row per distinct
+   `review_id` into the primary-key-constrained `REVIEWS` table and loads the
+   remaining source tables in foreign-key dependency order. `DB_USER` and
+   `DB_PASS` are read from the ignored `innovation/.env` or process environment.
 
 5. Verify source data:
 
@@ -153,18 +211,20 @@ Run commands from the repository root. Use a DBA account for PDB/user creation.
    @database/setup/07_create_order_schemas.sql <owner_password> <app_password>
    ```
 
-7. Create the holiday, audit, and weekday/holiday trigger objects as
-   `ORDER_OWNER`:
+7. Run workflow setup as `ORDER_OWNER`, then add the holiday/audit columns,
+   utility package, and holiday functions:
 
    ```sql
-   @database/setup/03_holidays_and_audit.sql
+   powershell -ExecutionPolicy Bypass -File database/setup/run_workflow_setup.ps1
    ```
 
-8. Run workflow setup as `ORDER_OWNER`:
-
-   ```sql
-   @database/setup/run_workflow_setup.sql
-   ```
+   Or, when running SQL*Plus manually, run
+   `@database/setup/run_workflow_setup.sql`, then
+   `@database/setup/03_holidays_and_audit.sql`, followed by
+   `@plsql/procedures/03_audit_api.sql`,
+   `@plsql/functions/01_f_is_holiday_or_weekend.sql`,
+   `@plsql/functions/02_f_can_modify.sql`, and
+   `@plsql/functions/03_upcoming_month_holidays.sql` as `ORDER_OWNER`.
 
 9. Run Phase VI tests as `ORDER_OWNER`:
 
@@ -197,6 +257,10 @@ Run commands from the repository root. Use a DBA account for PDB/user creation.
     powershell -ExecutionPolicy Bypass -File trace/run_phase6_trace.ps1
     ```
 
+The source-package test suite requires a fresh disposable schema because its
+fixtures explicitly require empty tables. Do not run it against the populated
+production schema. `tests/run_tests.sql` is the root-invoked test runner.
+
 The loader refuses to run if any source table already contains rows. It never
 updates or deletes existing source data.
 
@@ -204,6 +268,11 @@ Do not commit passwords. Use `<owner_password>` and `<app_password>` placeholder
 in documentation and temporary local environment variables for execution.
 
 ## PL/SQL, triggers, security, and auditing
+
+The Phase V subprogram inventory, parameter modes, design answers, and test
+map are in [plsql/README.md](plsql/README.md). Five business analyses use
+Oracle window functions in the numbered scripts under
+[`plsql/analytics/`](plsql/analytics/).
 
 - Workflow package:
   [plsql/packages/workflow_pkg_spec.sql](plsql/packages/workflow_pkg_spec.sql)
@@ -270,7 +339,14 @@ DB_PASS=<your_password>
 DB_DSN=host.docker.internal:1521/ecom_pdb
 WORKFLOW_DB_USER=ORDER_APP
 WORKFLOW_DB_PASS=<your_order_app_password>
+WORKFLOW_PASS_USER_CLERK=<clerk_password>
+WORKFLOW_PASS_USER_REVIEWER=<reviewer_password>
+WORKFLOW_PASS_USER_DELIVERY=<delivery_password>
+WORKFLOW_PASS_USER_MANAGER=<manager_password>
 ```
+
+The `.env` file is git-ignored. Workflow login passwords are loaded from
+environment variables and have no committed defaults.
 
 Run:
 
@@ -315,6 +391,8 @@ The pipeline is shown in
 
 - Phase VI report:
   [docs/phase6_report.pdf](docs/phase6_report.pdf)
+- Local verification results:
+  [docs/phase5_test_results.md](docs/phase5_test_results.md)
 - Presentation outline:
   [docs/presentation/presentation_outline.md](docs/presentation/presentation_outline.md)
 - Final presentation:
@@ -353,3 +431,10 @@ https://docs.oracle.com/en/database/oracle/oracle-database/23/dbseg/
 - [x] Phase VI report answers all eight questions.
 - [x] Screenshots show `ECOM_PDB`.
 - [x] Required script headers are present.
+- [x] Phase V design answers and five analytic business questions are documented.
+- [x] Phase V suite passed in a fresh disposable schema; workflow and Phase VI suites passed on `ECOM_PDB`.
+- [x] Five analytics, four-user login checks, and Docker Compose configuration were verified locally.
+- [x] Dated verification record is included in `docs/phase5_test_results.md`.
+
+The live oral defense and required email or course-platform submission remain
+external student actions; the repository cannot confirm their completion.

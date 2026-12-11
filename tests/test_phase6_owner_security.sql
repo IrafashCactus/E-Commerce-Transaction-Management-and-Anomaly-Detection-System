@@ -126,9 +126,11 @@ BEGIN
         'Owner-schema Phase VI tests passed.'
     );
 
+    ROLLBACK;
     phase6_owner_test_context_pkg.reset_test_context;
 EXCEPTION
     WHEN OTHERS THEN
+        ROLLBACK;
         phase6_owner_test_context_pkg.reset_test_context;
         RAISE;
 END;

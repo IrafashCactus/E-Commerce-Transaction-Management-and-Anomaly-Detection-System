@@ -3,6 +3,9 @@
 # Group: B
 # Project: E-Commerce Transaction Management and Anomaly Detection System
 
+import hmac
+import os
+
 import streamlit as st
 
 from workflow_db import (
@@ -32,14 +35,43 @@ users = fetch_dataframe(
     """
 )
 
-actor = st.sidebar.selectbox(
-    "Application actor",
-    users["USERNAME"].tolist(),
-    format_func=lambda username: (
-        f"{username} "
-        f"({users.loc[users['USERNAME'] == username, 'ROLE_CODE'].iloc[0]})"
-    ),
-)
+password_env = {
+    "user_clerk": "WORKFLOW_PASS_USER_CLERK",
+    "user_reviewer": "WORKFLOW_PASS_USER_REVIEWER",
+    "user_delivery": "WORKFLOW_PASS_USER_DELIVERY",
+    "user_manager": "WORKFLOW_PASS_USER_MANAGER",
+}
+
+if "workflow_username" not in st.session_state:
+    st.sidebar.subheader("Sign in")
+    login_username = st.sidebar.selectbox(
+        "Username", list(password_env),
+        format_func=lambda username: f"{username} ({username.removeprefix('user_')})",
+    )
+    login_password = st.sidebar.text_input("Password", type="password")
+    if st.sidebar.button("Sign in", type="primary"):
+        expected = os.getenv(password_env[login_username])
+        if expected and hmac.compare_digest(login_password, expected):
+            st.session_state.workflow_username = login_username
+            st.rerun()
+        if not expected:
+            st.sidebar.error(
+                f"Password is not configured. Set {password_env[login_username]}."
+            )
+        else:
+            st.sidebar.error("Incorrect username or password.")
+    st.info("Sign in with your workflow account to continue.")
+    st.stop()
+
+signed_in_user = st.session_state.workflow_username
+st.sidebar.success(f"Signed in: **{signed_in_user}**")
+if st.sidebar.button("Sign out"):
+    del st.session_state.workflow_username
+    st.rerun()
+
+actor = signed_in_user
+if st.sidebar.checkbox("Run as automated SYSTEM actor (demo)"):
+    actor = "SYSTEM"
 
 actor_role = users.loc[
     users["USERNAME"] == actor,

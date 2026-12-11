@@ -38,3 +38,4 @@ CREATE OR REPLACE PACKAGE anomaly_pkg AS
     PROCEDURE run_all_detections;
 
 END anomaly_pkg;
+/

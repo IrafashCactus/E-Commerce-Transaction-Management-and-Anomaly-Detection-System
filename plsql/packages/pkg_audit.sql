@@ -3,17 +3,37 @@
 -- Group: B
 -- Project: E-Commerce Transaction Management and Anomaly Detection System
 
-CREATE OR REPLACE TYPE phase6_attempt AS OBJECT (
-    username VARCHAR2(80),
-    table_name VARCHAR2(128),
-    operation VARCHAR2(30),
-    result VARCHAR2(10),
-    holiday_name VARCHAR2(100),
-    details VARCHAR2(500)
-);
-/
+WHENEVER SQLERROR EXIT SQL.SQLCODE
 
-CREATE OR REPLACE TYPE phase6_attempts AS TABLE OF phase6_attempt;
+DECLARE
+    v_type_count NUMBER;
+BEGIN
+    SELECT COUNT(*) INTO v_type_count
+    FROM all_types
+    WHERE owner = SYS_CONTEXT('USERENV', 'CURRENT_SCHEMA')
+      AND type_name = 'PHASE6_ATTEMPT';
+
+    IF v_type_count = 0 THEN
+        EXECUTE IMMEDIATE
+            'CREATE TYPE phase6_attempt AS OBJECT (' ||
+            'username VARCHAR2(80), ' ||
+            'table_name VARCHAR2(128), ' ||
+            'operation VARCHAR2(30), ' ||
+            'result VARCHAR2(10), ' ||
+            'holiday_name VARCHAR2(100), ' ||
+            'details VARCHAR2(500))';
+    END IF;
+
+    SELECT COUNT(*) INTO v_type_count
+    FROM all_types
+    WHERE owner = SYS_CONTEXT('USERENV', 'CURRENT_SCHEMA')
+      AND type_name = 'PHASE6_ATTEMPTS';
+
+    IF v_type_count = 0 THEN
+        EXECUTE IMMEDIATE
+            'CREATE TYPE phase6_attempts AS TABLE OF phase6_attempt';
+    END IF;
+END;
 /
 
 CREATE OR REPLACE PACKAGE pkg_audit AS

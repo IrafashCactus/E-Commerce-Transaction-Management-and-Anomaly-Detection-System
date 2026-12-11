@@ -7,12 +7,14 @@ WHENEVER SQLERROR EXIT SQL.SQLCODE
 SET SERVEROUTPUT ON;
 
 DECLARE
-    v_order_id VARCHAR2(32);
-    v_case_id NUMBER;
-    v_state VARCHAR2(30);
+    v_order_id orders.order_id%TYPE;
+    v_case_id workflow_cases.case_id%TYPE;
+    v_state workflow_state.to_state%TYPE;
     v_anomaly_id NUMBER;
     v_count NUMBER;
     v_denied BOOLEAN;
+    v_details VARCHAR2(500);
+    v_orders_cursor SYS_REFCURSOR;
 
     PROCEDURE assert_denied(
         p_label VARCHAR2,
@@ -32,6 +34,27 @@ DECLARE
         DBMS_OUTPUT.PUT_LINE(p_label || ': DENIED');
     END;
 BEGIN
+    IF workflow_pkg.fn_user_role('user_clerk') != 'CLERK' THEN
+        RAISE_APPLICATION_ERROR(-20098, 'User-role lookup failed');
+    END IF;
+
+    v_details := '  Customer reported' || CHR(10) || 'late delivery.  ';
+    workflow_pkg.normalize_case_details(v_details);
+    IF v_details != 'Customer reported late delivery.' THEN
+        RAISE_APPLICATION_ERROR(
+            -20096,
+            'Case-detail normalization returned: ' || v_details
+        );
+    END IF;
+    DBMS_OUTPUT.PUT_LINE('IN OUT case-detail normalization: PASS');
+
+    workflow_pkg.get_source_orders('user_clerk', v_orders_cursor);
+    IF NOT v_orders_cursor%ISOPEN THEN
+        RAISE_APPLICATION_ERROR(-20097, 'Source-order OUT cursor was not opened');
+    END IF;
+    CLOSE v_orders_cursor;
+    DBMS_OUTPUT.PUT_LINE('OUT source-order cursor: PASS');
+
     SELECT o.order_id
     INTO v_order_id
     FROM orders o
@@ -41,6 +64,10 @@ BEGIN
         WHERE wc.source_order_id = o.order_id
     )
     FETCH FIRST 1 ROW ONLY;
+
+    IF workflow_pkg.fn_order_exists(v_order_id) != 1 THEN
+        RAISE_APPLICATION_ERROR(-20099, 'Order-existence lookup failed');
+    END IF;
 
     v_denied := FALSE;
     BEGIN
@@ -166,9 +193,12 @@ BEGIN
     END;
     assert_denied('DELIVERY-only execution', v_denied);
 
-    workflow_pkg.delivery_execute(
+    workflow_pkg.perform_action(
         'user_delivery',
         v_case_id,
+        'DELIVERY_EXECUTE',
+        NULL,
+        NULL,
         'Test delivery confirmed'
     );
 
@@ -235,9 +265,11 @@ BEGIN
     DBMS_OUTPUT.PUT_LINE(
         'Workflow test passed for case ' || v_case_id
     );
+    ROLLBACK;
     pkg_clock.reset_fake_date;
 EXCEPTION
     WHEN OTHERS THEN
+        ROLLBACK;
         pkg_clock.reset_fake_date;
         RAISE;
 END;

@@ -148,6 +148,19 @@ CREATE OR REPLACE PACKAGE BODY workflow_pkg AS
         RETURN CASE WHEN v_count > 0 THEN 1 ELSE 0 END;
     END fn_order_exists;
 
+    PROCEDURE normalize_case_details(
+        p_details IN OUT VARCHAR2
+    ) IS
+    BEGIN
+        IF p_details IS NOT NULL THEN
+            p_details := SUBSTR(
+                REGEXP_REPLACE(TRIM(p_details), '[[:space:]]+', ' '),
+                1,
+                500
+            );
+        END IF;
+    END normalize_case_details;
+
     PROCEDURE get_source_orders(
         p_actor_username VARCHAR2,
         p_cursor OUT SYS_REFCURSOR
@@ -279,8 +292,9 @@ CREATE OR REPLACE PACKAGE BODY workflow_pkg AS
         p_source_order_id VARCHAR2,
         p_source_details VARCHAR2
     ) IS
-        v_case_id NUMBER;
-        v_role VARCHAR2(20);
+        v_case_id workflow_cases.case_id%TYPE;
+        v_source_details workflow_cases.source_details%TYPE := p_source_details;
+        v_role roles.role_code%TYPE;
         v_active_case_count NUMBER;
         v_order_status VARCHAR2(20);
         v_purchase_ts TIMESTAMP;
@@ -289,6 +303,7 @@ CREATE OR REPLACE PACKAGE BODY workflow_pkg AS
         v_customer_date TIMESTAMP;
         v_estimated_date TIMESTAMP;
     BEGIN
+        normalize_case_details(v_source_details);
         require_role(p_actor_username, 'CLERK', 'START_CASE');
         v_role := fn_user_role(p_actor_username);
 
@@ -355,7 +370,7 @@ CREATE OR REPLACE PACKAGE BODY workflow_pkg AS
             'CASE-' || LPAD(v_case_id, 8, '0'),
             p_source_order_id,
             p_actor_username,
-            p_source_details
+            v_source_details
         );
 
         INSERT INTO workflow_order_snapshots (

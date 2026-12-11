@@ -1,0 +1,60 @@
+Reviews CSV diagnostic
+Source: data/raw/olist_order_reviews_dataset.csv
+Bytes: 14451670
+Encoding: utf-8-sig (strict CSV parse succeeded)
+Physical lines including header: 104720
+CSV data records excluding header: 99224
+Row D sample ('...ao ligar na Centr:') present: NO
+
+Issue counts:
+comment_contains_comma: 14447
+comment_contains_double_quote: 172
+comment_spans_multiple_physical_lines: 3852
+comment_contains_non_ascii: 22658
+null_review_comment_title: 87656
+message_longer_than_255: 0
+message_longer_than_1000: 0
+message_longer_than_4000: 0
+message_longer_than_32767: 0
+null_or_out_of_range_review_score: 0
+null_review_creation_date: 0
+null_review_answer_timestamp: 0
+bad_review_creation_date: 0
+bad_review_answer_timestamp: 0
+duplicate_review_ids: 789
+rows_in_duplicate_review_ids: 1603
+excess_rows_from_duplicate_review_ids: 814
+message_ends_with_colon: 1
+message_with_unbalanced_double_quotes: 15
+unclosed_csv_quoted_record: 0
+non_terminated_message_candidates: 18716
+unicode_replacement_characters: 0
+Maximum comment length: 208
+Truncation interpretation: non-terminated messages are candidates only; absence of punctuation alone does not prove truncation.
+CSV parser result: all records parsed with exactly 7 fields; no unterminated quoted CSV record.
+Rows longer than 255 characters (first 5): none
+Potential truncation candidates (first 10, review manually):
+  f7c4243c7fe1938f181bec41a392bdeb: 'Parabéns lojas lannister adorei comprar pela Internet seguro e prático Parabéns a todos feliz Páscoa'
+  8670d52e15e00043ae7de4c01cc2fe06: 'ector e ao chegar esta com outro nome...atualizar com a marca correta uma vez que é o mesmo aparelho'
+  9314d6f9799f5bfba510cc7bcd468c01: 'GOSTARIA DE SABER O QUE HOUVE, SEMPRE RECEBI E ESSA COMPRA AGORA ME DECPCIONOU'
+  373cbeecea8286a2b66c97b1b157ec46: 'Péssimo'
+  d21bbc789670eab777d27372ab9094cc: 'Loja nota 10'
+  0e0190b9db53b689b285d3f3916f8441: 'obrigado pela atençao amim dispensada'
+  2c5e27fc178bde7ac173c9c62c31b070: 'Não gostei ! Comprei gato por lebre'
+  08c9d79ec0eba1d252e3f52f14b8e6a9: 'Recomendo ,'
+  2170c9452c2216457b36003fe2969fbb: 'muito boa '
+  890ec1767be8eb104877db6d68eaade5: 'otimo vendedor chegou ate antes do prazo , adorei o produto'
+Messages ending in colon (first 10):
+  ebddff16acc3be13f976526ff5a9a998: ' pequeno e já foi pedido a devolução, estamos só aguardando novas instruções para a devolução.\r att:'
+Messages with odd double-quote count (first 10):
+  173a3726fb0b4e5a83412b1abc8ffa6e: 'ê conforto e a base, no status do meu pedido está como si a mercadoria, "kit, tivesse sido entregue.'
+  5fcfab15e41dec56d42c883a668635a3: 'um). A nota fiscal apresenta 2 unidades, mas na caixa lacrada só havia 1 (um). Me considero roubado.'
+  3fe30538fd65ef35974a6ce71b47a0e8: 'Relógio muito bonito " Entrega rapida'
+  f22466954dbdffd8e5136b26824da94d: 'marias, que era usa-lo na TV LG 55", não pareou, nem mesmo localizou. No celular funcionou perfeito.'
+  e44ab9dc076cbb1a89d6b23f1c38dbd3: 'chegou antes do prazo, produto muito bem embalado, perfeito! recomendo "'
+  5c692d510e083ddf1368cc223822b004: 'er! \r Agradecemos por entrar em contato.\r Lamentamos a demora em lhe retornar!\r \r Seu pedido não foi'
+  a99ca5edf3e8f5d47678859f475d99c4: 'Preciso do meu produto" urgente!!!\r Aguardo resposta??'
+  cf4d031aaf9efe5dc3ebec9a8671d80d: 'atende. \r A entrega FOI SUPER RÁPIDA bem antes do prazo estipulado.Sou 1 consumidor muito satisfeito'
+  2945d6770f454b3ab2a1b249413f879f: ' 43". Ele deixa pouco espaço na parte traseira, então é bom ver o posicionamento das entradas da tv.'
+  45caf5a16ea1d8065dc12b1469454f66: ' fica menor para a tela de 6", fica aparecendo a película porque não alcança toda extensão da tela. '
+Conclusion: the supplied raw file does not contain the provided Row D sample and has no structurally unclosed CSV record; do not rewrite it.

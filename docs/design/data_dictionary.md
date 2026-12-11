@@ -23,6 +23,9 @@
 | REVIEWS | review_id | VARCHAR2(32) | No | Review identifier | - |
 | REVIEWS | order_id | VARCHAR2(32) | No | Source order | ORDERS |
 | REVIEWS | review_score | NUMBER(1) | No | Review score | - |
+| REVIEWS_LOAD_STAGE_CSV | source_record_no | NUMBER | No | Raw CSV logical record number; staging primary key | - |
+| REVIEWS_LOAD_STAGE_CSV | review_id | VARCHAR2(64) | Yes | Raw review identifier, duplicates preserved | - |
+| REVIEWS_LOAD_STAGE_CSV | review_comment_message | VARCHAR2(4000) | Yes | Raw comment body including quoted commas and line breaks | - |
 | PRODUCTS | product_id | VARCHAR2(32) | No | Product identifier | - |
 | PRODUCTS | category_id | VARCHAR2(50) | Yes | Product category | PRODUCT_CATEGORIES |
 | SELLERS | seller_id | VARCHAR2(32) | No | Seller identifier | - |

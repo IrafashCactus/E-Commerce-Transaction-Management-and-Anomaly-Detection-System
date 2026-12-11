@@ -14,6 +14,11 @@ from typing import Any
 import oracledb
 import pandas as pd
 
+from config import load_local_environment
+
+
+load_local_environment()
+
 
 def get_workflow_connection() -> oracledb.Connection:
     password = os.getenv("WORKFLOW_DB_PASS")

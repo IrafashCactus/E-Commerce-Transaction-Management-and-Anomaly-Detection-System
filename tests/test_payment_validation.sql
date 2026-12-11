@@ -110,4 +110,8 @@ BEGIN
 END;
 /
 
+DELETE FROM audit_log
+WHERE table_name = 'payments'
+  AND ref_id = 'TESTORDER';
+
 ROLLBACK;

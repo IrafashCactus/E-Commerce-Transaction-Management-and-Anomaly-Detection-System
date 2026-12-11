@@ -51,6 +51,14 @@ The database host is `host.docker.internal`, the service is `ecom_pdb`, the
 runtime schema is `ORDER_APP`, and the password is supplied through
 `WORKFLOW_DB_PASS`. Use `<your_password>` placeholders in documentation.
 
+## Workflow user sign-in
+
+The Workflow page requires a user sign-in. Set `WORKFLOW_PASS_USER_CLERK`,
+`WORKFLOW_PASS_USER_REVIEWER`, `WORKFLOW_PASS_USER_DELIVERY`, and
+`WORKFLOW_PASS_USER_MANAGER` in the local, git-ignored `innovation/.env` or in
+the process environment. The login values have no source-code defaults and
+are never stored in tracked source files.
+
 ## Run
 
 From the repository root:
@@ -65,20 +73,24 @@ For direct local execution:
 
 ```powershell
 python -m pip install -r innovation/requirements.txt
+$env:DB_DSN = "localhost:1521/ecom_pdb"
 streamlit run innovation/9_Workflow.py
 ```
 
+The application reads other local values from `innovation/.env`; process
+environment variables take precedence. Use `localhost:1521/ecom_pdb` when
+running Python on Windows and `host.docker.internal:1521/ecom_pdb` in Docker.
+
 ## Demonstration sequence
 
-1. Select `user_clerk`.
+1. Sign in as `user_clerk` with its locally configured password.
 2. Start a case using an existing order.
-3. Select `SYSTEM` and run validation.
-4. Resolve anomalies as `user_reviewer`.
-5. Approve, reject, or escalate as `user_reviewer`.
-6. Confirm delivery as `user_delivery`.
-7. Close out as `user_manager`.
-8. Show state history and audit rows.
-9. Attempt an action with the wrong role and show the Oracle denial.
+3. Enable the SYSTEM demonstration checkbox and run validation.
+4. Sign out and sign in as `user_reviewer`; resolve anomalies and decide.
+5. Sign out and sign in as `user_delivery`; confirm delivery.
+6. Sign out and sign in as `user_manager`; complete close-out.
+7. Show state history and audit rows.
+8. Attempt an action with the wrong role and show the Oracle denial.
 
 ## Security demonstration
 

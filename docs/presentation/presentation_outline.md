@@ -89,12 +89,10 @@
 1. Open `http://localhost:8501`.
 2. Show the read-only dashboard.
 3. Open the Workflow page.
-4. Select `user_clerk` and start a case from an existing order.
-5. Select `SYSTEM` and run validation.
-6. Resolve anomalies as `user_reviewer`.
-7. Approve as `user_reviewer`.
-8. Confirm delivery as `user_delivery`.
-9. Close out as `user_manager`.
-10. Show the state history and audit rows.
-11. Demonstrate that an incorrect role is denied.
-12. Do not display passwords or connection strings.
+4. Sign in as `user_clerk` and start a case from an existing order.
+5. Enable the SYSTEM demonstration checkbox and run validation.
+6. Sign out and sign in as `user_reviewer`; resolve anomalies and approve.
+7. Sign out and sign in as `user_delivery`; confirm delivery.
+8. Sign out and sign in as `user_manager`; close out the case.
+9. Show the state history and audit rows.
+10. Demonstrate that an incorrect role is denied. Do not display passwords or connection strings.

@@ -315,6 +315,25 @@ BEGIN
         10
     );
 
+    IF anomaly_pkg.fn_payment_mismatch('TESTPAYMENT') != 1 THEN
+        RAISE_APPLICATION_ERROR(-20024, 'Payment mismatch function failed');
+    END IF;
+    IF anomaly_pkg.fn_late_delivery('TESTLATEDELIVERY') != 1 THEN
+        RAISE_APPLICATION_ERROR(-20025, 'Late-delivery function failed');
+    END IF;
+    IF anomaly_pkg.fn_late_shipment('TESTLATESHIPMENT') != 1 THEN
+        RAISE_APPLICATION_ERROR(-20026, 'Late-shipment function failed');
+    END IF;
+    DBMS_OUTPUT.PUT_LINE('Anomaly calculation functions: PASS');
+
+    anomaly_pkg.record_anomaly(
+        'TESTPAYMENT',
+        'ANOM_TEST_MANUAL',
+        'LOW',
+        'Manual record-anomaly procedure test',
+        'TESTSELLER1'
+    );
+
     FOR i IN 1 .. 20 LOOP
         insert_order(
             'TESTRISK1' || LPAD(i, 3, '0'),
@@ -371,6 +390,15 @@ BEGIN
 
     anomaly_pkg.run_all_detections;
 
+    SELECT COUNT(*)
+    INTO v_count
+    FROM anomaly_flags
+    WHERE order_id = 'TESTPAYMENT'
+      AND rule_code = 'ANOM_TEST_MANUAL';
+    IF v_count != 1 THEN
+        RAISE_APPLICATION_ERROR(-20027, 'record_anomaly did not append one flag');
+    END IF;
+
     assert_rule('ANOM_PAY_MISMATCH');
     assert_rule('ANOM_LATE_SHIPMENT');
     assert_rule('ANOM_LATE_DELIVERY');
@@ -424,5 +452,8 @@ BEGIN
     DBMS_OUTPUT.PUT_LINE('Anomaly detection tests passed.');
 END;
 /
+
+DELETE FROM audit_log
+WHERE ref_id LIKE 'TEST%';
 
 ROLLBACK;

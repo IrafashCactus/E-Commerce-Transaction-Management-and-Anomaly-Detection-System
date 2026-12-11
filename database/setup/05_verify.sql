@@ -39,7 +39,11 @@ BEGIN
     assert_count('ORDERS', 99441);
     assert_count('ORDER_ITEMS', 112650);
     assert_count('PAYMENTS', 103886);
-    assert_count('REVIEWS', 99224);
+    -- The raw reviews file has duplicate review IDs; the PK-constrained table
+    -- stores one canonical row per distinct ID while the staging table retains
+    -- every raw CSV record.
+    assert_count('REVIEWS', 98410);
+    assert_count('REVIEWS_LOAD_STAGE_CSV', 99224);
 
     SELECT COUNT(*)
     INTO v_orphans

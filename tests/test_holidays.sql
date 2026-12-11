@@ -16,6 +16,7 @@ DECLARE
     v_holiday_name VARCHAR2(100);
     v_recurring CHAR(1);
     v_denied BOOLEAN;
+    v_modification_allowed BOOLEAN;
 
     PROCEDURE assert_denied(
         p_label VARCHAR2,
@@ -62,6 +63,23 @@ BEGIN
             'Normal Monday was incorrectly denied'
         );
     END IF;
+
+    pkg_clock.set_fake_date(DATE '2027-01-25');
+    v_modification_allowed := f_can_modify;
+    IF v_modification_allowed THEN
+        RAISE_APPLICATION_ERROR(-20117, 'Weekday modification was allowed');
+    END IF;
+    pkg_clock.set_fake_date(DATE '2027-01-02');
+    v_modification_allowed := f_can_modify;
+    IF NOT v_modification_allowed THEN
+        RAISE_APPLICATION_ERROR(-20118, 'Weekend modification was denied');
+    END IF;
+    pkg_clock.set_fake_date(DATE '2027-01-01');
+    v_modification_allowed := f_can_modify;
+    IF v_modification_allowed THEN
+        RAISE_APPLICATION_ERROR(-20119, 'Holiday modification was allowed');
+    END IF;
+    DBMS_OUTPUT.PUT_LINE('Modification function boundaries: PASS');
 
     pkg_clock.set_fake_date(DATE '2026-12-31');
     v_cursor := upcoming_month_holidays;
@@ -253,9 +271,11 @@ BEGIN
         (v_after_audit - v_before_audit)
     );
 
+    ROLLBACK;
     pkg_clock.reset_fake_date;
 EXCEPTION
     WHEN OTHERS THEN
+        ROLLBACK;
         pkg_clock.reset_fake_date;
         RAISE;
 END;
