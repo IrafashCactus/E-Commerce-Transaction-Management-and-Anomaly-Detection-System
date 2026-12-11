@@ -106,8 +106,15 @@ with st.sidebar.expander("Security demonstration"):
             )
             st.error("The wrong-role action unexpectedly succeeded.")
         except Exception as error:
-            st.error("Wrong-role action denied by PL/SQL.")
-            st.exception(error)
+            error_info = error.args[0] if getattr(error, "args", ()) else error
+            oracle_message = getattr(error_info, "message", str(error_info))
+            oracle_message = str(oracle_message).split("ORA-06512:", 1)[0].strip()
+            if oracle_message.startswith("ORA-20082:"):
+                st.success("Wrong-role action denied by PL/SQL.")
+                st.caption(oracle_message)
+            else:
+                st.error("The wrong-role denial could not be confirmed.")
+                st.caption(oracle_message.splitlines()[0])
 
 if actor_role == "CLERK":
     st.subheader("Create workflow case")
