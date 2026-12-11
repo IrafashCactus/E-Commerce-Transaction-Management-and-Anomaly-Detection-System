@@ -1,0 +1,220 @@
+# Name: IRAFASHA Schadrack
+# Student ID: 20251SEN246
+# Group: B
+# Project: E-Commerce Transaction Management and Anomaly Detection System
+
+import streamlit as st
+
+from workflow_db import call_procedure, fetch_cursor, fetch_dataframe
+
+
+st.set_page_config(
+    page_title="Order Workflow",
+    page_icon="🔄",
+    layout="wide",
+)
+st.title("🔄 Order-to-Delivery Workflow")
+st.caption(
+    "Role-gated workflow actions are enforced by ORDER_OWNER.WORKFLOW_PKG."
+)
+
+users = fetch_dataframe(
+    """
+    SELECT username, role_code
+    FROM vw_workflow_users
+    WHERE active_flag = 'Y'
+    ORDER BY role_code, username
+    """
+)
+
+actor = st.sidebar.selectbox(
+    "Application actor",
+    users["USERNAME"].tolist(),
+    format_func=lambda username: (
+        f"{username} "
+        f"({users.loc[users['USERNAME'] == username, 'ROLE_CODE'].iloc[0]})"
+    ),
+)
+
+actor_role = users.loc[
+    users["USERNAME"] == actor,
+    "ROLE_CODE",
+].iloc[0]
+
+st.sidebar.info(f"Selected role: **{actor_role}**")
+
+if actor_role == "CLERK":
+    st.subheader("Create workflow case")
+    orders = fetch_cursor(
+        "WORKFLOW_PKG.GET_SOURCE_ORDERS",
+        [actor],
+    )
+    order_id = st.selectbox(
+        "Existing source order",
+        orders["ORDER_ID"].tolist(),
+    )
+    details = st.text_area("Case details")
+
+    if st.button("Start workflow", type="primary"):
+        try:
+            call_procedure(
+                "WORKFLOW_PKG.START_CASE",
+                [actor, order_id, details or None],
+            )
+            st.success("Workflow case created.")
+            st.rerun()
+        except Exception as error:
+            st.error("Workflow action denied.")
+            st.exception(error)
+
+cases = fetch_dataframe(
+    """
+    SELECT case_id, case_reference, source_order_id, current_state,
+           anomaly_count, resolution_count, state_changed_at
+    FROM vw_workflow_case_summary
+    ORDER BY case_id DESC
+    FETCH FIRST 100 ROWS ONLY
+    """
+)
+
+if cases.empty:
+    st.info("No workflow cases are available.")
+    st.stop()
+
+st.subheader("Workflow cases")
+st.dataframe(cases, width="stretch", hide_index=True)
+
+case_id = st.selectbox(
+    "Case",
+    cases["CASE_ID"].tolist(),
+    format_func=lambda value: (
+        f"{value} — "
+        f"{cases.loc[cases['CASE_ID'] == value, 'CASE_REFERENCE'].iloc[0]} "
+        f"({cases.loc[cases['CASE_ID'] == value, 'CURRENT_STATE'].iloc[0]})"
+    ),
+)
+
+current_state = cases.loc[
+    cases["CASE_ID"] == case_id,
+    "CURRENT_STATE",
+].iloc[0]
+
+st.caption(f"Current state: **{current_state}**")
+
+history = fetch_dataframe(
+    """
+    SELECT from_state, to_state, action_code, actor_username,
+           actor_role, event_ts, details
+    FROM vw_workflow_history
+    WHERE case_id = :case_id
+    ORDER BY state_id
+    """,
+    {"case_id": case_id},
+)
+st.dataframe(history, width="stretch", hide_index=True)
+
+anomalies = fetch_dataframe(
+    """
+    SELECT anomaly_id, rule_code, severity, category, details,
+           detected_at, resolution, resolution_note, resolved_at
+    FROM vw_workflow_anomalies
+    WHERE case_id = :case_id
+    ORDER BY anomaly_id
+    """,
+    {"case_id": case_id},
+)
+
+if not anomalies.empty:
+    st.subheader("Anomalies")
+    st.dataframe(anomalies, width="stretch", hide_index=True)
+
+if actor_role == "SYSTEM" and current_state == "VALIDATION":
+    if st.button("Run automatic validation", type="primary"):
+        try:
+            call_procedure(
+                "WORKFLOW_PKG.RUN_VALIDATION",
+                [actor, int(case_id)],
+            )
+            st.success("Validation completed.")
+            st.rerun()
+        except Exception as error:
+            st.error("Validation denied.")
+            st.exception(error)
+
+if actor_role == "REVIEWER" and current_state == "ANOMALY_REVIEW":
+    unresolved = anomalies[
+        anomalies["RESOLUTION"].isna()
+    ]
+    if not unresolved.empty:
+        anomaly_id = st.selectbox(
+            "Unresolved anomaly",
+            unresolved["ANOMALY_ID"].tolist(),
+        )
+        resolution = st.selectbox(
+            "Resolution",
+            ["RESOLVED", "ESCALATED", "REJECTED"],
+        )
+        note = st.text_area("Resolution note")
+        if st.button("Resolve anomaly", type="primary"):
+            try:
+                call_procedure(
+                    "WORKFLOW_PKG.RESOLVE_ANOMALY",
+                    [actor, int(anomaly_id), resolution, note],
+                )
+                st.success("Anomaly resolution recorded.")
+                st.rerun()
+            except Exception as error:
+                st.error("Resolution denied.")
+                st.exception(error)
+
+if actor_role == "REVIEWER" and current_state == "DECISION":
+    decision = st.selectbox(
+        "Reviewer decision",
+        ["APPROVE", "REJECT", "ESCALATE"],
+    )
+    if st.button("Submit decision", type="primary"):
+        try:
+            call_procedure(
+                "WORKFLOW_PKG.REVIEW_DECISION",
+                [actor, int(case_id), decision],
+            )
+            st.success("Decision recorded.")
+            st.rerun()
+        except Exception as error:
+            st.error("Decision denied.")
+            st.exception(error)
+
+if actor_role == "DELIVERY" and current_state == "DELIVERY":
+    note = st.text_area("Delivery confirmation")
+    if st.button("Confirm delivery", type="primary"):
+        try:
+            call_procedure(
+                "WORKFLOW_PKG.DELIVERY_EXECUTE",
+                [actor, int(case_id), note],
+            )
+            st.success("Delivery confirmed.")
+            st.rerun()
+        except Exception as error:
+            st.error("Delivery action denied.")
+            st.exception(error)
+
+if actor_role == "MANAGER" and current_state in (
+    "ESCALATION",
+    "CLOSEOUT",
+):
+    decision = st.selectbox(
+        "Manager decision",
+        ["APPROVED", "REJECTED"],
+    )
+    comments = st.text_area("Close-out comments")
+    if st.button("Submit close-out", type="primary"):
+        try:
+            call_procedure(
+                "WORKFLOW_PKG.MANAGER_CLOSEOUT",
+                [actor, int(case_id), decision, comments],
+            )
+            st.success("Close-out recorded.")
+            st.rerun()
+        except Exception as error:
+            st.error("Close-out denied.")
+            st.exception(error)

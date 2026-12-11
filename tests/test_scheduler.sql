@@ -1,3 +1,8 @@
+-- Name: IRAFASHA Schadrack
+-- Student ID: 20251SEN246
+-- Group: B
+-- Project: E-Commerce Transaction Management and Anomaly Detection System
+
 -- Verifies scheduler configuration in the application schema.
 SET SERVEROUTPUT ON;
 

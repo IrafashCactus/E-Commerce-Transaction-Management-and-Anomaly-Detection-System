@@ -1,3 +1,8 @@
+-- Name: IRAFASHA Schadrack
+-- Student ID: 20251SEN246
+-- Group: B
+-- Project: E-Commerce Transaction Management and Anomaly Detection System
+
 SELECT
     COUNT(*) AS total_flags,
     COUNT(DISTINCT order_id) AS affected_orders,

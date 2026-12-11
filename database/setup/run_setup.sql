@@ -1,3 +1,8 @@
+-- Name: IRAFASHA Schadrack
+-- Student ID: 20251SEN246
+-- Group: B
+-- Project: E-Commerce Transaction Management and Anomaly Detection System
+
 -- Creates the application schema objects in a new or empty Oracle schema.
 -- PDB creation and application-user grants remain environment-specific.
 @@02_create_tables.sql

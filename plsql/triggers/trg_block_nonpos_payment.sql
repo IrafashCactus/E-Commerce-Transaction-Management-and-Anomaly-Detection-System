@@ -1,4 +1,9 @@
-﻿-- Trigger: Block non-positive payments except refunds.
+-- Name: IRAFASHA Schadrack
+-- Student ID: 20251SEN246
+-- Group: B
+-- Project: E-Commerce Transaction Management and Anomaly Detection System
+
+-- Trigger: Block non-positive payments except refunds.
 CREATE OR REPLACE TRIGGER trg_block_nonpos_payment
 BEFORE INSERT ON payments
 FOR EACH ROW

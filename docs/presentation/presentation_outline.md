@@ -1,136 +1,98 @@
-# Academic presentation outline and safe demo
+# Final presentation outline
 
-## Presentation outline
+## Slide 1 - Title
 
-### 1. Introduction and problem statement
+- E-Commerce Transaction Management and Anomaly Detection System
+- IRAFASHA Schadrack
+- Student ID: 20251SEN246
+- Group B
+- Course: INSY 8311 - Database Development with PL/SQL
 
-- E-commerce data spans orders, line items, payments, products, sellers,
-  delivery, and reviews.
-- This project presents live Oracle transaction and anomaly records.
-- Clarify that ingestion and anomaly generation happen upstream; the dashboard
-  is read-only.
+## Slide 2 - Problem
 
-### 2. Project objectives
+- E-commerce events span orders, payments, delivery, anomalies, and audit.
+- Manual review is slow and inconsistent.
+- Existing historical records must remain unchanged.
+- The system needs explainable, role-controlled processing.
 
-- Consume transaction and anomaly records from Oracle.
-- Present live summaries in Streamlit.
-- Preserve the database by using read-only transactions and SELECT-only queries.
-- Deploy the dashboard with
-  Docker Compose.
+## Slide 3 - Solution
 
-### 3. Dataset and methodology
+- Append-only workflow tables and state history.
+- A role-gated PL/SQL state machine.
+- `ORDER_OWNER` / `ORDER_APP` database separation.
+- A role-based Streamlit innovation UI.
+- Existing source tables remain immutable.
 
-- Explain that the dashboard does not load or rewrite source data.
-- Describe the upstream transaction and anomaly ingestion boundary.
+## Slide 4 - Data and database design
 
-### 4. System architecture
+- Olist source data and documented quality checks.
+- Normalized source schema.
+- New workflow tables: roles, users, cases, state history, anomalies,
+  resolutions, delivery, close-out, holidays, and audit.
+- Sequences, indexes, constraints, ERD, and data dictionary.
 
-- Walk through CSV preparation, Oracle PDB `ecom_pdb`, `ANOMALY_PKG`,
-  `ANOMALY_FLAGS`, `AUDIT_LOG`, the scheduler, Streamlit, and Docker.
-- Use the generated architecture and pipeline diagrams.
+## Slide 5 - Business process
 
-### 5. Database design
+- Order Intake -> Validation -> Decision/Resolution.
+- Delivery/Execution -> Close-out.
+- CLERK starts the case.
+- SYSTEM validates automatically.
+- REVIEWER resolves anomalies and makes decisions.
+- DELIVERY confirms execution.
+- MANAGER approves or rejects final close-out.
 
-- Describe the nine source tables and the two extension tables.
-- Explain the order-item composite key and foreign-key relationships.
-- Show the ERD with a caveat that the diagram should be checked against the
-  current DDL before final submission.
+## Slide 6 - PL/SQL approach
 
-### 6. PL/SQL anomaly-detection engine
+- `WORKFLOW_PKG` contains the complete workflow API.
+- `require_role` checks every public procedure.
+- `workflow_transition_rules` validates every transition.
+- Current state is derived from the latest append-only history row.
+- The UI cannot directly update source tables or workflow tables.
 
-- Explain the package entry point `ANOMALY_PKG.RUN_ALL_DETECTIONS`.
-- Describe the use of `NOT EXISTS` before inserting a matching finding.
-- Explain that the dashboard never runs or commits the detection package.
-- Explain that the checked-in package source contains all eight rules and
-  should be compiled in a disposable schema before deployment.
+## Slide 7 - Triggers, security, and auditing
 
-### 7. The eight anomaly rules
+- Weekday and upcoming-month holiday rule.
+- Simple trigger and compound trigger.
+- Autonomous audit logging preserves denied attempts.
+- SQL injection uses static SQL and bind variables.
+- `APP_ROLE` grants package execution and approved view access only.
+- A user without `APP_ROLE` is denied.
 
-| Rule | Severity | Brief explanation |
-|---|---|---|
-| `ANOM_PAY_MISMATCH` | Critical | Payment total differs from item price plus freight by more than BRL 0.01. |
-| `ANOM_LATE_SHIPMENT` | High | Carrier handoff occurs after a seller's item shipping deadline. |
-| `ANOM_LATE_DELIVERY` | High | Customer delivery is after the estimated date. |
-| `ANOM_MISSING_DELIVERY` | High | Delivery is missing after the estimated date and historical reference date. |
-| `ANOM_DUPLICATE_REVIEW` | Medium | More than one review is attached to an order. |
-| `ANOM_MISSING_CATEGORY` | Medium | A product category is missing or does not resolve. |
-| `ANOM_FREIGHT_OUTLIER` | Medium | Item freight exceeds the implemented BRL 33.255 threshold. |
-| `ANOM_SELLER_RISK` | High | Seller late rate is at/above the 90th percentile with at least 20 eligible pairs. |
+## Slide 8 - Innovation live demo
 
-Explain that these rules identify analytical findings, not confirmed fraud.
+- Python Streamlit application connected to the real Oracle PDB.
+- Select an application actor: CLERK, REVIEWER, DELIVERY, MANAGER, or SYSTEM.
+- Start a case using an existing order ID.
+- Run validation, resolve anomalies, approve/escalate/reject, confirm delivery,
+  and close out.
+- Show that the database rejects an incorrect role.
 
-### 8. Audit and investigation workflow
+## Slide 9 - Results and data pipeline
 
-- Show how new flags are written to `ANOMALY_FLAGS` and insert events to
-  `AUDIT_LOG`.
-- Mention the payment audit trigger.
-- Demonstrate current status visibility for open findings.
-- Explain that status updates are performed upstream and are not available in
-  the dashboard.
+- Role checks and complete state-machine tests pass.
+- Weekday, weekend, holiday, audit, injection, and privilege tests pass.
+- SQL Trace/TKPROF compares allowed and denied transactions.
+- Pipeline: source -> quality/design -> database -> cleaning/loading ->
+  business logic -> rules/security/audit -> innovation -> final results.
 
-### 9. Streamlit dashboard
+## Slide 10 - Conclusion and future work
 
-- Demonstrate automatic 30-second refresh, KPIs, rule counts, severity,
-  status, recent order/seller
-  evidence, and audit activity.
-- Show the implemented order, payment, shipment, anomaly, seller,
-  investigation, audit, and report pages.
-- Use the live dashboard, not the old saved screenshot.
+- Existing database rows remain unchanged.
+- Workflow data is append-only and fully auditable.
+- Future work: external system integration, scheduled holiday loading,
+  identity federation, and repeated production-scale benchmarks.
 
-### 10. Docker deployment
+## Safe live demo sequence
 
-- Show the root Compose context (`./innovation`), `.env` loading, port 8501,
-  host access to Oracle, and restart policy.
-- Show environment-variable names only. Do not display `.env` or its
-  password.
-- Explain the port-8501 conflict if the older `innovation` Compose service is
-  still running.
-
-### 11. Results and evaluation
-
-Use the fresh read-only results checked on 2026-12-10:
-
-- 46,719 flags; 26,000 affected orders; 2,067 affected sellers.
-- Severity: 930 Critical, 33,459 High, and 12,330 Medium.
-- Rule counts: 930 payment mismatch; 10,754 late shipment; 20,894 late
-  delivery; 1,729 missing delivery; 243 duplicate review; 1,473 missing
-  category; 10,614 freight outlier; and 82 seller risk.
-- All current flags have status `new`.
-- Audit totals currently query to 46,719 `INSERT` and 22,383
-  `UPDATE_SEVERITY` rows; explain that this differs from an earlier handover
-  and that the severity-update producer remains undocumented.
-
-### 12. Limitations and future improvements
-
-- Compile and validate the checked-in PL/SQL source in a disposable schema.
-- Run the SQL test suite on a disposable database.
-- Report benchmark results from the disposable-schema timing script, including
-  iteration count and host/database details.
-- Add named-user investigation assignment if required by a future scope.
-
-## Safe demonstration sequence
-
-1. Confirm Oracle and the already-running dashboard are available. If port
-   8501 is already occupied by the existing application, reuse it rather than
-   starting a second Compose stack.
-2. Open `http://localhost:8501`. Confirm that the dashboard is read-only and
-   does not expose a detection action.
-3. Show the live refresh timestamp, overview totals, and explain that the
-   dashboard only reads upstream-managed records.
-4. Show the eight rule counts, severity distribution, and investigation
-   status.
-5. Show recent findings. Scroll the table horizontally to demonstrate order,
-   seller, and evidence fields without changing any record.
-6. Show the audit summary and latest audit rows.
-7. If database access is available, show read-only scheduler status/history
-   and package validity. Do not execute the job or package.
-8. Show the Docker configuration and environment-variable names, keeping
-   `.env` contents hidden.
-9. Close by stating that the dashboard is read-only and that upstream systems
-   own transaction ingestion and anomaly generation.
-
-## Presentation artifact status
-
-The presentation and report are generated by
-`scripts/build_project_artifacts.py`. Re-run the script after changing the
-presentation content.
+1. Open `http://localhost:8501`.
+2. Show the read-only dashboard.
+3. Open the Workflow page.
+4. Select `user_clerk` and start a case from an existing order.
+5. Select `SYSTEM` and run validation.
+6. Resolve anomalies as `user_reviewer`.
+7. Approve as `user_reviewer`.
+8. Confirm delivery as `user_delivery`.
+9. Close out as `user_manager`.
+10. Show the state history and audit rows.
+11. Demonstrate that an incorrect role is denied.
+12. Do not display passwords or connection strings.

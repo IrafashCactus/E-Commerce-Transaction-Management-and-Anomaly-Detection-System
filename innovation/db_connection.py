@@ -1,3 +1,8 @@
+# Name: IRAFASHA Schadrack
+# Student ID: 20251SEN246
+# Group: B
+# Project: E-Commerce Transaction Management and Anomaly Detection System
+
 """Oracle connection and query helpers shared by the Streamlit pages."""
 
 from __future__ import annotations

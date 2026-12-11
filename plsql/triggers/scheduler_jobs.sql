@@ -1,4 +1,9 @@
-﻿-- Schedule anomaly detection nightly at 02:00.
+-- Name: IRAFASHA Schadrack
+-- Student ID: 20251SEN246
+-- Group: B
+-- Project: E-Commerce Transaction Management and Anomaly Detection System
+
+-- Schedule anomaly detection nightly at 02:00.
 BEGIN
     BEGIN
         DBMS_SCHEDULER.drop_job('JOB_NIGHTLY_ANOMALY', force => TRUE);

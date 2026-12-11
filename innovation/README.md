@@ -1,42 +1,83 @@
-# Live read-only Streamlit dashboard
+# Innovation: Role-Based Workflow UI
 
-The implemented dashboard is `app.py`. It connects to the Oracle PDB using
-`python-oracledb`, opens a read-only transaction, refreshes every 30 seconds, and
-displays anomaly totals, rule counts, severity, status, recent findings, and
-audit activity. It never runs detection or modifies database records.
+**Tool:** Python 3.10 + Streamlit + `python-oracledb`
 
-The application includes order, payment, shipment/delivery, anomaly,
-seller-analysis, investigation, audit-log, and reporting pages. All pages are
-read-only. Shared database access and query definitions are in
-`db_connection.py` and `queries.py`.
+**Project:** E-Commerce Transaction Management and Anomaly Detection System
 
-## Configure and run with Docker
+**Student:** IRAFASHA Schadrack
+
+**Student ID:** 20251SEN246
+
+**Group:** B
+
+## Purpose
+
+The innovation component demonstrates the order-to-delivery workflow through
+the real Oracle PDB. It provides a user interface for the four application
+roles and the automated SYSTEM actor:
+
+- CLERK: starts a case for an existing order.
+- SYSTEM: runs automatic validation and anomaly detection.
+- REVIEWER: resolves anomalies and approves, rejects, or escalates.
+- DELIVERY: confirms delivery execution.
+- MANAGER: approves or rejects final close-out.
+
+The UI does not contain business rules. It calls `WORKFLOW_PKG`, and Oracle
+enforces actor role and state transition validation.
+
+## Database connection
+
+The UI connects as `ORDER_APP`, which has `APP_ROLE`. It can:
+
+- execute `WORKFLOW_PKG`;
+- select approved workflow views;
+- insert/update the action API view through `INSTEAD OF` triggers.
+
+It cannot directly access source tables or workflow tables.
 
 Create `innovation/.env` locally:
 
 ```dotenv
-DB_USER=irafasha
-DB_PASS=admin
+DB_USER=<read_only_dashboard_user>
+DB_PASS=<your_password>
 DB_DSN=host.docker.internal:1521/ecom_pdb
+WORKFLOW_DB_USER=ORDER_APP
+WORKFLOW_DB_PASS=<your_order_app_password>
 ```
 
-Do not commit `.env` or include its password in screenshots. The root
-`.gitignore` and this directory's `.dockerignore` exclude environment files.
+Never commit real passwords.
 
-Run Docker Compose from the repository root:
+## Run
+
+From the repository root:
 
 ```powershell
-docker compose -f docker-compose.yml config --quiet
 docker compose -f docker-compose.yml up -d --build anomaly-dashboard
 ```
 
-Open `http://localhost:8501`. The Oracle listener and `ecom_pdb` must be
-available to the Docker host. If another container already owns port 8501,
-resolve that port conflict before starting this Compose project.
+Open `http://localhost:8501` and select the **Workflow** page.
 
-## Data and limitations
+## Demonstration sequence
 
-The dashboard monitors records that upstream systems place in the Oracle
-tables. It does not ingest transactions or generate findings. The database
-user should be granted only the minimum `SELECT` privileges needed by the
-dashboard.
+1. Select `user_clerk`.
+2. Start a case using an existing order.
+3. Select `SYSTEM` and run validation.
+4. Resolve anomalies as `user_reviewer`.
+5. Approve, reject, or escalate as `user_reviewer`.
+6. Confirm delivery as `user_delivery`.
+7. Close out as `user_manager`.
+8. Show state history and audit rows.
+9. Attempt an action with the wrong role and show the Oracle denial.
+
+## Security demonstration
+
+- `ORDER_APP` cannot directly query `ORDERS`.
+- A user without `APP_ROLE` cannot execute `WORKFLOW_PKG`.
+- SQL injection input is passed to a static bind-variable query.
+- The UI cannot update existing source rows.
+- The UI cannot insert or update workflow tables directly.
+
+## Screenshots
+
+Place current screenshots in `innovation/screenshots/`. Every screenshot must
+show the PDB name `ECOM_PDB`.

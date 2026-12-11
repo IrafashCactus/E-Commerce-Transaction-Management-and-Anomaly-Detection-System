@@ -1,3 +1,8 @@
+-- Name: IRAFASHA Schadrack
+-- Student ID: 20251SEN246
+-- Group: B
+-- Project: E-Commerce Transaction Management and Anomaly Detection System
+
 -- Run only against a disposable, empty application schema.
 -- The script inserts fixtures and rolls them back at the end.
 SET SERVEROUTPUT ON;

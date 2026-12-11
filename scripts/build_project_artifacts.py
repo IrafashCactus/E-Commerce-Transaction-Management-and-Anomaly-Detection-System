@@ -1,5 +1,10 @@
 """Generate the project diagrams, presentation, and PDF report."""
 
+# Name: IRAFASHA Schadrack
+# Student ID: 20251SEN246
+# Group: B
+# Project: E-Commerce Transaction Management and Anomaly Detection System
+
 from __future__ import annotations
 
 import html
@@ -30,6 +35,7 @@ def draw_diagram(
     output: Path,
     title: str,
     nodes: list[tuple[str, str]],
+    columns: int = 5,
 ) -> None:
     image = Image.new("RGB", (1400, 820), "#f8fafc")
     draw = ImageDraw.Draw(image)
@@ -38,12 +44,16 @@ def draw_diagram(
     box_width = 250
     box_height = 120
     gap = 45
-    total_width = len(nodes) * box_width + (len(nodes) - 1) * gap
+    columns = min(columns, len(nodes))
+    rows = (len(nodes) + columns - 1) // columns
+    total_width = columns * box_width + (columns - 1) * gap
     x = (1400 - total_width) // 2
-    y = 320
+    row_y = [240 + row * 220 for row in range(rows)]
 
     for index, (heading, detail) in enumerate(nodes):
-        left = x + index * (box_width + gap)
+        row, column = divmod(index, columns)
+        left = x + column * (box_width + gap)
+        y = row_y[row]
         right = left + box_width
         draw.rounded_rectangle(
             (left, y, right, y + box_height),
@@ -67,7 +77,7 @@ def draw_diagram(
                 font=font(16),
             )
 
-        if index < len(nodes) - 1:
+        if column < columns - 1 and index < len(nodes) - 1:
             arrow_y = y + box_height // 2
             arrow_start = right + 8
             arrow_end = right + gap - 8
@@ -81,6 +91,23 @@ def draw_diagram(
                     (arrow_end, arrow_y),
                     (arrow_end - 12, arrow_y - 8),
                     (arrow_end - 12, arrow_y + 8),
+                ),
+                fill="#2563eb",
+            )
+        elif row < rows - 1:
+            arrow_x = left + box_width // 2
+            arrow_start = y + box_height + 8
+            arrow_end = row_y[row + 1] - 8
+            draw.line(
+                (arrow_x, arrow_start, arrow_x, arrow_end),
+                fill="#2563eb",
+                width=5,
+            )
+            draw.polygon(
+                (
+                    (arrow_x, arrow_end),
+                    (arrow_x - 8, arrow_end - 12),
+                    (arrow_x + 8, arrow_end - 12),
                 ),
                 fill="#2563eb",
             )
@@ -111,12 +138,16 @@ def build_diagrams() -> None:
         DOCS / "pipeline" / "data_pipeline.png",
         "Data pipeline",
         [
-            ("Raw data", "Nine Olist CSV\nfiles"),
-            ("Validate", "Schema and\nquality checks"),
-            ("Load", "Ordered bulk\ninserts"),
-            ("Detect", "Package execution\nand audit"),
-            ("Review", "Dashboard and\nCSV report"),
+            ("Data source", "Olist CSV\nfiles"),
+            ("Quality & design", "Schema, normalization,\nquality checks"),
+            ("Database", "Oracle PDB,\ntables and indexes"),
+            ("Cleaning & loading", "Validated,\nordered loading"),
+            ("Business logic", "Workflow package\nand state machine"),
+            ("Rules & security", "Triggers, audit,\nroles and grants"),
+            ("Innovation", "Role-based\nStreamlit UI"),
+            ("Final results", "Tests, reports,\nTKPROF and demo"),
         ],
+        columns=4,
     )
     draw_diagram(
         DOCS / "business_process" / "process_flow.png",
@@ -133,112 +164,84 @@ def build_diagrams() -> None:
 
 SLIDES = [
     (
-        "E-Commerce Anomaly Detection",
-        ["Oracle, Streamlit, and Docker", "Live read-only monitoring"],
-    ),
-    (
-        "Problem and scope",
+        "E-Commerce Transaction Management",
         [
-            "Related transaction records are difficult to review manually",
-            "Upstream systems ingest transactions and generate findings",
-            "The dashboard provides live read-only visibility",
+            "Order-to-delivery anomaly workflow",
+            "IRAFASHA Schadrack | 20251SEN246 | Group B",
         ],
     ),
     (
-        "System architecture",
+        "Problem",
         [
-            "Upstream transaction systems",
-            "Oracle normalized schema",
-            "ANOMALY_FLAGS and AUDIT_LOG",
-            "Streamlit dashboard",
-            "Docker Compose deployment",
+            "E-commerce events span orders, payments, delivery, anomalies, and audit",
+            "Manual review is slow and inconsistent",
+            "Existing data must remain unchanged",
         ],
     ),
     (
-        "Database design",
+        "Solution",
         [
-            "Transaction and anomaly tables",
-            "ANOMALY_FLAGS and AUDIT_LOG",
-            "Primary and foreign keys",
-            "Indexes for joins and reporting",
+            "Append-only workflow tables and state history",
+            "Role-gated PL/SQL state machine",
+            "Read-only monitoring and role-based innovation UI",
         ],
     ),
     (
-        "Anomaly rules",
+        "Data and database design",
         [
-            "Payment mismatch",
-            "Late shipment and delivery",
-            "Missing delivery",
-            "Duplicate review",
-            "Missing category",
-            "Freight outlier",
-            "Seller risk",
+            "Olist source dataset and documented quality checks",
+            "Normalized source schema plus immutable workflow extension",
+            "ERD, data dictionary, sequences, indexes, and constraints",
         ],
     ),
     (
-        "Detection workflow",
+        "Business process",
         [
-            "Upstream systems run detection",
-            "Insert only new natural-key findings",
-            "Write audit records",
-            "Dashboard reads without changing the database",
+            "Order Intake -> Validation -> Decision/Resolution",
+            "Delivery/Execution -> Close-out",
+            "CLERK, SYSTEM, REVIEWER, DELIVERY, and MANAGER",
         ],
     ),
     (
-        "Dashboard",
+        "PL/SQL approach",
         [
-            "KPIs and rule summaries",
-            "Severity and status distributions",
-            "Recent evidence",
-            "Order, payment, shipment, seller, audit, and report pages",
+            "Role-check helper used by every public procedure",
+            "Transition-table validation",
+            "Append-only anomaly, resolution, delivery, and close-out records",
         ],
     ),
     (
-        "Investigation workflow",
+        "Triggers, security, and auditing",
         [
-            "Review open findings",
-            "View current status",
-            "Upstream processes manage status changes",
-            "Audit changes remain visible",
+            "Weekday and upcoming-month holiday enforcement",
+            "Simple and compound triggers",
+            "Autonomous audit logging",
+            "ORDER_OWNER / ORDER_APP and APP_ROLE least privilege",
         ],
     ),
     (
-        "Data loading",
+        "Innovation live demo",
         [
-            "Upstream transaction ingestion",
-            "Oracle transaction and anomaly tables",
-            "Read-only dashboard connection",
-            "No application database writes",
-            "SELECT-only queries",
+            "Python Streamlit role-based workflow UI",
+            "Calls WORKFLOW_PKG only",
+            "Cannot bypass role checks or triggers",
+            "Real Oracle PDB connection",
         ],
     ),
     (
-        "Testing",
+        "Results and data pipeline",
         [
-            "All eight anomaly rules",
-            "Duplicate suppression",
-            "Payment constraints and audit",
-            "Read-only dashboard pages",
-            "Oracle read-only transaction mode",
+            "Role, state-machine, injection, and privilege tests pass",
+            "SQL Trace and TKPROF evidence",
+            "Eight-stage pipeline from source to final results",
         ],
     ),
     (
-        "Deployment",
+        "Conclusion and future work",
         [
-            "Docker Compose on port 8501",
-            "Oracle host access through host.docker.internal",
-            "Environment-based credentials",
-            "30-second dashboard refresh",
-            "Restart policy",
-        ],
-    ),
-    (
-        "Results and limitations",
-        [
-            "Findings are analytical signals, not confirmed fraud",
-            "Upstream systems own ingestion and detection",
-            "The dashboard never changes the database",
-            "Use a SELECT-only database account",
+            "Immutable source data with append-only workflow history",
+            "Future: external integration and scheduled holiday loading",
+            "Future: stronger identity federation and repeated benchmarks",
         ],
     ),
 ]
@@ -322,7 +325,11 @@ def slide_xml(title: str, bullets: list[str]) -> str:
 
 
 def build_presentation() -> None:
-    output = DOCS / "presentation" / "final_presentation.pptx"
+    output = (
+        DOCS
+        / "presentation"
+        / "GrpB_20251SEN246_IRAFASHA_E-Commerce_Transaction_Management_presentation.pptx"
+    )
     output.parent.mkdir(parents=True, exist_ok=True)
 
     slide_ids = "".join(
@@ -367,7 +374,7 @@ xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
         "docProps/app.xml": """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"
 xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes">
-<Application>Microsoft Office PowerPoint</Application><Slides>12</Slides>
+<Application>Microsoft Office PowerPoint</Application><Slides>{len(SLIDES)}</Slides>
 </Properties>""",
         "ppt/presentation.xml": f"""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <p:presentation xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"
@@ -518,8 +525,7 @@ def build_report() -> None:
 def main() -> None:
     build_diagrams()
     build_presentation()
-    build_report()
-    print("Generated diagrams, presentation, and report.")
+    print("Generated diagrams and the Phase VII presentation.")
 
 
 if __name__ == "__main__":

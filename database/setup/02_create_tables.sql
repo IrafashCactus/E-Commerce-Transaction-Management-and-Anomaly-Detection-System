@@ -1,3 +1,8 @@
+-- Name: IRAFASHA Schadrack
+-- Student ID: 20251SEN246
+-- Group: B
+-- Project: E-Commerce Transaction Management and Anomaly Detection System
+
 -- 1. Create Product Categories (Parent table for Products)
 CREATE TABLE product_categories (
     category_id VARCHAR2(50) PRIMARY KEY,

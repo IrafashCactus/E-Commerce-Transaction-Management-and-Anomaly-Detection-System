@@ -1,3 +1,8 @@
+# Name: IRAFASHA Schadrack
+# Student ID: 20251SEN246
+# Group: B
+# Project: E-Commerce Transaction Management and Anomaly Detection System
+
 """Load the Olist CSV files into the Oracle schema in dependency order."""
 
 from __future__ import annotations

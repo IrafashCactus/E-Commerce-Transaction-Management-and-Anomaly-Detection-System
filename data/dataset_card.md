@@ -31,3 +31,11 @@
 
 ### 3.5 Order Statuses (For Exclusions)
 *   delivered (96,478), shipped (1,107), canceled (625), unavailable (609), invoiced (314), processing (301), created (5), approved (2).
+
+## 4. Dataset identity
+
+- Source: [Brazilian E-Commerce Public Dataset by Olist](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce)
+- Licence: CC BY-NC-SA 4.0 as listed on the Kaggle dataset page.
+- Raw file size: approximately 137.66 MB.
+- Records: 2016-2018.
+- Data is used for academic analysis and demonstration only.

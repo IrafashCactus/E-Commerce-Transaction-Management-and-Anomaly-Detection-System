@@ -1,3 +1,8 @@
+# Name: IRAFASHA Schadrack
+# Student ID: 20251SEN246
+# Group: B
+# Project: E-Commerce Transaction Management and Anomaly Detection System
+
 """Measure anomaly detection on an explicitly disposable Oracle schema."""
 
 from __future__ import annotations

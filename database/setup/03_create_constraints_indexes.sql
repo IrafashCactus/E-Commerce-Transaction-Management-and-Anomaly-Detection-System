@@ -1,4 +1,9 @@
-﻿-- Additional indexes support the common join and reporting paths.
+-- Name: IRAFASHA Schadrack
+-- Student ID: 20251SEN246
+-- Group: B
+-- Project: E-Commerce Transaction Management and Anomaly Detection System
+
+-- Additional indexes support the common join and reporting paths.
 DECLARE
     PROCEDURE create_index_if_missing (
         p_name IN VARCHAR2,

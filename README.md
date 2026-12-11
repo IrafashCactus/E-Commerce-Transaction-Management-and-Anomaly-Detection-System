@@ -1,201 +1,337 @@
 # E-Commerce Transaction Management and Anomaly Detection System
 
-## Project overview
+**Student:** IRAFASHA Schadrack
 
-This project provides a live, read-only monitoring dashboard over Oracle transaction and anomaly tables. It displays current orders, payments, shipment and delivery status, anomaly findings, seller risk, and audit activity without modifying the database. Transaction ingestion and anomaly generation remain the responsibility of upstream systems.
+**Student ID:** 20251SEN246
 
-The dashboard refreshes every 30 seconds and uses an Oracle read-only session. The existing database is never changed by the application.
+**Group:** B
 
-## Problem statement and objectives
+**Course:** INSY 8311 - Database Development with PL/SQL
+**Oracle PDB:** `ecom_pdb`
 
-E-commerce order, payment, product, seller, delivery, and review data are distributed across related records. Inconsistent totals, delayed or missing fulfilment information, incomplete product classification, and seller delivery patterns can be difficult to review manually.
+## Problem and objectives
 
-The project objectives are to:
+E-commerce transactions involve related orders, payments, products, sellers,
+delivery, reviews, anomalies, and audit records. Manual review is slow and
+inconsistent, and existing records must not be changed by a monitoring tool.
 
-1. Organize the supplied CSV data in a relational Oracle schema.
-2. Present live transaction and anomaly data through a read-only dashboard.
-3. Show findings with rule, severity, status, order/seller reference, timestamp, and evidence.
-4. Preserve visibility of the upstream audit trail.
-5. Provide live summary counts, rule distribution, recent findings, and audit activity.
-6. Demonstrate deployment of the dashboard using Docker Compose.
+The project implements:
 
-## Dataset and methodology
+- an immutable source-data layer;
+- append-only workflow cases, state history, anomaly flags, resolutions,
+  delivery events, close-out events, and audit records;
+- role-gated PL/SQL procedures for CLERK, SYSTEM, REVIEWER, DELIVERY, and
+  MANAGER;
+- weekday and upcoming-month holiday enforcement;
+- least-privilege `ORDER_OWNER` / `ORDER_APP` schemas;
+- SQL injection protection and privilege tests;
+- SQL Trace/TKPROF evidence;
+- a role-based Streamlit innovation UI connected to the real Oracle PDB;
+- a live read-only dashboard that never changes source tables.
 
-The source is the public Brazilian E-Commerce dataset by Olist on Kaggle. Its records span 2016-2018. See [the dataset card](data/dataset_card.md) for source checks and known quality issues.
+## Dataset
 
-The raw CSV files are retained under `data/raw/`. Derived files include a timestamp-normalized orders file and geolocation data aggregated by ZIP prefix. The repository includes a reproducible, transactional CSV loader in [scripts/load_data.py](scripts/load_data.py). It validates source columns and counts, loads tables in dependency order, and requires `--reset` before truncating existing data. See [data-loading documentation](docs/pipeline/data_loading_documentation.md).
+- Source: [Brazilian E-Commerce Public Dataset by Olist](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce)
+- Licence: CC BY-NC-SA 4.0 as listed on the Kaggle dataset page.
+- Period: 2016-2018.
+- Raw files: `data/raw/`
+- Dataset description and quality checks:
+  [data/dataset_card.md](data/dataset_card.md)
+- The repository retains the source CSV files and a reproducible loader.
 
-## Architecture
+## Business process
+
+The implementation follows the supplied
+[Order-to-Delivery with Anomaly Flagging diagram](docs/business_process/Order-to-Delivery%20with%20Anomaly%20Flagging.drawio%20%284%29.pdf).
+
+The implemented stages are:
 
 ```text
-Olist CSV files
-    | manual SQL Developer import and Python data preparation
-    v
-Oracle PDB: ecom_pdb
-    |-- source tables: CUSTOMERS, SELLERS, PRODUCTS,
-    |   PRODUCT_CATEGORIES, GEOLOCATION, ORDERS, ORDER_ITEMS,
-    |   PAYMENTS, REVIEWS
-    |-- ANOMALY_PKG -> ANOMALY_FLAGS
-    |-- audit trigger/package activity -> AUDIT_LOG
-    |-- JOB_NIGHTLY_ANOMALY (Oracle Scheduler)
-    v
-Streamlit dashboard (innovation/app.py)
-    | Python oracledb + pandas
-    v
-Docker Compose on host port 8501
+Order Intake -> Validation & Anomaly Detection -> Decision/Resolution
+-> Delivery/Execution -> Close-out
 ```
 
-The ERD is available at [docs/design/erd.png](docs/design/erd.png). Current architecture and pipeline diagrams are stored under [docs/design/](docs/design/) and [docs/pipeline/](docs/pipeline/).
+The state machine is defined in
+[database/setup/08_workflow_schema.sql](database/setup/08_workflow_schema.sql)
+and enforced by
+[plsql/packages/workflow_pkg_body.sql](plsql/packages/workflow_pkg_body.sql).
 
-## Database structure
+## Database design
 
-The schema has eleven tables:
+- ERD: [docs/design/erd.png](docs/design/erd.png)
+- Normalization:
+  [docs/design/normalization.md](docs/design/normalization.md)
+- Data dictionary:
+  [docs/design/data_dictionary.md](docs/design/data_dictionary.md)
+- Source tables:
+  [database/setup/02_create_tables.sql](database/setup/02_create_tables.sql)
+- Workflow tables:
+  [database/setup/08_workflow_schema.sql](database/setup/08_workflow_schema.sql)
+- Existing source rows are never updated or deleted by the workflow.
+- Workflow records are append-only; current state is derived from the latest
+  `WORKFLOW_STATE` row.
 
-| Group | Tables | Purpose |
-|---|---|---|
-| Source data | `CUSTOMERS`, `SELLERS`, `PRODUCTS`, `PRODUCT_CATEGORIES`, `GEOLOCATION`, `ORDERS`, `ORDER_ITEMS`, `PAYMENTS`, `REVIEWS` | Normalized historical e-commerce records and relationships |
-| Findings | `ANOMALY_FLAGS` | One row per recorded order- or seller-level finding |
-| Audit | `AUDIT_LOG` | Timestamped activity records and finding-insert history |
+## Required repository structure
 
-Primary and foreign keys are defined in [database/setup/02_create_tables.sql](database/setup/02_create_tables.sql). [database/setup/03_create_constraints_indexes.sql](database/setup/03_create_constraints_indexes.sql) creates reporting indexes and a unique natural-key index. The [data dictionary](docs/design/data_dictionary.md) describes the logical schema.
-
-## Anomaly detection rules
-
-The deployed `ANOMALY_PKG` currently implements eight rules. The live package source and current flag counts were checked read-only on 2026-12-10.
-
-| Rule | Severity | Implemented condition |
-|---|---|---|
-| `ANOM_PAY_MISMATCH` | Critical | The sum of an order's payments differs by more than BRL 0.01 from the sum of item prices and freight. Orders without payment or item rows are skipped. |
-| `ANOM_LATE_SHIPMENT` | High | A seller's carrier handoff is later than an item's shipping deadline; canceled and unavailable orders are excluded. Findings are grouped by order and seller. |
-| `ANOM_LATE_DELIVERY` | High | The customer delivery timestamp is later than the estimated delivery timestamp, when both are present. |
-| `ANOM_MISSING_DELIVERY` | High | The customer delivery timestamp is missing, the estimated date precedes the dataset reference date (the maximum purchase timestamp), and the order is not canceled, unavailable, or delivered. |
-| `ANOM_DUPLICATE_REVIEW` | Medium | More than one review row is associated with an order. |
-| `ANOM_MISSING_CATEGORY` | Medium | An order item references a product with a missing category or a category that does not resolve to `PRODUCT_CATEGORIES`. Findings are grouped by order and seller. |
-| `ANOM_FREIGHT_OUTLIER` | Medium | An item's freight value exceeds the implementation threshold of BRL 33.255. Findings are grouped by order and seller. |
-| `ANOM_SELLER_RISK` | High | A seller's late-shipment rate is at or above the 90th percentile among sellers with at least 20 eligible seller-order pairs. |
-
-The package checks for an existing finding with the same rule and order/seller identity before inserting. A function-based unique index also protects the natural key, including seller-only findings.
-
-## Detection and transaction workflow
-
-1. The dashboard reads summary and recent-row data from Oracle.
-2. An analyst can request detection using the sidebar button. The app invokes `ANOMALY_PKG.RUN_ALL_DETECTIONS`.
-3. Upstream processing calculates findings and inserts new flags and their `INSERT` audit entries.
-4. The dashboard does not run or commit the package.
-5. The Oracle Scheduler job `JOB_NIGHTLY_ANOMALY` may be managed by the upstream database process.
-
-The dashboard never invokes the detection package, and no baseline records were modified.
-
-## Audit trail
-
-The package writes an `AUDIT_LOG` `INSERT` row when it adds an anomaly flag and a `UPDATE_STATUS` row when an investigation status changes. `TRG_AUDIT_PAYMENTS` records payment insert, update, and delete operations.
-
-## Streamlit dashboard
-
-The implemented dashboard in [innovation/app.py](innovation/app.py) displays:
-
-- Total flags, affected orders, affected sellers, and audit-entry KPIs.
-- Counts by all eight rules, severity distribution, and investigation status.
-- Up to 25 recent findings, including order and seller IDs and the `DETAILS` evidence column.
-- Audit action summaries and up to 15 recent audit rows.
-- A button to invoke the Oracle detection package.
-
-The Streamlit application includes order, payment, shipment/delivery, anomaly, seller, investigation, audit, and reporting pages. Every page is read-only. Shared database access and queries are implemented in [innovation/db_connection.py](innovation/db_connection.py) and [innovation/queries.py](innovation/queries.py).
-
-## Docker deployment
-
-Docker Desktop must be running, and the Oracle listener/PDB must be reachable from the Docker host. From the repository root:
-
-```powershell
-docker compose -f docker-compose.yml config --quiet
-docker compose -f docker-compose.yml build anomaly-dashboard
-docker compose -f docker-compose.yml up -d anomaly-dashboard
-docker compose -f docker-compose.yml ps
+```text
+IRAFASHA_20251SEN246_ECommerce/
+├── README.md
+├── data/
+│   ├── raw/
+│   └── dataset_card.md
+├── docs/
+│   ├── research/research_log.md
+│   ├── proposal/
+│   ├── business_process/
+│   ├── design/
+│   │   ├── normalization.md
+│   │   ├── erd.png
+│   │   └── data_dictionary.md
+│   ├── pipeline/data_pipeline.png
+│   ├── presentation/
+│   ├── phase6_report.pdf
+├── database/setup/
+├── plsql/
+│   ├── procedures/
+│   ├── functions/
+│   ├── packages/
+│   ├── analytics/
+│   └── triggers/
+├── queries/
+├── tests/
+├── trace/
+├── innovation/
+│   ├── README.md
+│   ├── source files
+│   └── screenshots/
+└── screenshots/
 ```
 
-Open `http://localhost:8501`. The root Compose file builds from `./innovation`, loads `./innovation/.env`, maps port 8501, and uses `host.docker.internal` for Oracle access.
+The repository root is the project folder; the name above is its submission
+identifier.
 
-Create `innovation/.env` locally with these keys; replace the password placeholder locally and never commit or paste the real value:
+## Run order
+
+Run commands from the repository root. Use a DBA account for PDB/user creation.
+
+1. Create the PDB and application user environment:
+
+   ```sql
+   @database/setup/01_create_pdb.sql
+   ```
+
+2. Create source tables:
+
+   ```sql
+   @database/setup/02_create_tables.sql
+   ```
+
+3. Create source indexes and constraints:
+
+   ```sql
+   @database/setup/03_create_constraints_indexes.sql
+   ```
+
+4. Load source data:
+
+   ```powershell
+   python scripts/load_data.py --reset
+   ```
+
+5. Verify source data:
+
+   ```sql
+   @database/setup/05_verify.sql
+   ```
+
+6. Create `ORDER_OWNER` and `ORDER_APP` with temporary passwords supplied as
+   SQL*Plus arguments:
+
+   ```sql
+   @database/setup/07_create_order_schemas.sql <owner_password> <app_password>
+   ```
+
+7. Run workflow setup as `ORDER_OWNER`:
+
+   ```sql
+   @database/setup/run_workflow_setup.sql
+   ```
+
+8. Run workflow tests as `ORDER_OWNER`:
+
+   ```sql
+   @tests/run_workflow_tests.sql
+   ```
+
+9. Test the application account:
+
+   ```sql
+   @tests/test_workflow_security.sql
+   ```
+
+10. Create and test a user without `APP_ROLE`:
+
+    ```sql
+    @tests/create_workflow_unprivileged_user.sql <temporary_password>
+    @tests/test_workflow_unprivileged_user.sql
+    ```
+
+11. Capture and format SQL Trace/TKPROF:
+
+    ```powershell
+    powershell -ExecutionPolicy Bypass -File trace/run_trace_tests.ps1
+    ```
+
+Do not commit passwords. Use `<owner_password>` and `<app_password>` placeholders
+in documentation and temporary local environment variables for execution.
+
+## PL/SQL, triggers, security, and auditing
+
+- Workflow package:
+  [plsql/packages/workflow_pkg_spec.sql](plsql/packages/workflow_pkg_spec.sql)
+  and
+  [plsql/packages/workflow_pkg_body.sql](plsql/packages/workflow_pkg_body.sql)
+- Append-only triggers:
+  [plsql/triggers/wf_append_only_triggers.sql](plsql/triggers/wf_append_only_triggers.sql)
+- Owner-schema weekday/holiday package:
+  [plsql/triggers/phase6_owner_security_pkg.sql](plsql/triggers/phase6_owner_security_pkg.sql)
+- Simple trigger:
+  [plsql/triggers/trg_phase6_owner_simple_dml.sql](plsql/triggers/trg_phase6_owner_simple_dml.sql)
+- Compound trigger:
+  [plsql/triggers/trg_phase6_owner_compound_dml.sql](plsql/triggers/trg_phase6_owner_compound_dml.sql)
+- Audit queries:
+  [queries/phase6_audit_queries.sql](queries/phase6_audit_queries.sql)
+  and
+  [queries/workflow_queries.sql](queries/workflow_queries.sql)
+
+The compound trigger provides statement-level enforcement and one audit
+decision per batch. Simple row triggers alone would repeat checks and audit
+work per row and may encounter mutating-table problems when querying the same
+table.
+
+Denied changes are rolled back, but the logger uses
+`PRAGMA AUTONOMOUS_TRANSACTION`, so the denied attempt remains in the audit
+log. SQL injection is prevented by static SQL and bind variables.
+
+## Application roles
+
+| Application user | Role | Allowed action |
+|---|---|---|
+| `user_clerk` | CLERK | Start a workflow case for an existing order |
+| `SYSTEM` | SYSTEM | Run automatic validation and anomaly checks |
+| `user_reviewer` | REVIEWER | Resolve anomalies and approve/reject/escalate |
+| `user_delivery` | DELIVERY | Confirm delivery execution |
+| `user_manager` | MANAGER | Approve/reject escalation and final close-out |
+
+These are rows in `USERS`, not Oracle accounts. Every public workflow procedure
+checks the application user's role.
+
+## Innovation
+
+The innovation option is a role-based user interface built with Python,
+Streamlit, and `python-oracledb`.
+
+- Documentation:
+  [innovation/README.md](innovation/README.md)
+- Workflow page:
+  [innovation/pages/9_Workflow.py](innovation/pages/9_Workflow.py)
+- Database API:
+  [innovation/workflow_db.py](innovation/workflow_db.py)
+- Screenshots:
+  [innovation/screenshots/](innovation/screenshots/)
+
+The UI connects as `ORDER_APP`, which has `APP_ROLE`. It can execute
+`WORKFLOW_PKG` and select approved views but cannot directly access source or
+workflow tables. The UI cannot bypass role checks or triggers.
+
+Create a local `innovation/.env`:
 
 ```dotenv
-DB_USER=irafasha
-DB_PASS=<your Oracle password>
+DB_USER=<read_only_dashboard_user>
+DB_PASS=<your_password>
 DB_DSN=host.docker.internal:1521/ecom_pdb
+WORKFLOW_DB_USER=ORDER_APP
+WORKFLOW_DB_PASS=<your_order_app_password>
 ```
 
-The root `.gitignore` and `innovation/.dockerignore` exclude `.env`. The application requires `DB_PASS`; it has no default password. Do not run both the root Compose stack and the existing `innovation/docker-compose.yml` stack on port 8501 at the same time.
+Run:
 
-## Read-only behavior
+```powershell
+docker compose -f docker-compose.yml up -d --build anomaly-dashboard
+```
 
-- The application starts each Oracle transaction with `SET TRANSACTION READ ONLY`.
-- The dashboard does not invoke `ANOMALY_PKG.RUN_ALL_DETECTIONS`.
-- Investigation status changes are not performed by the dashboard.
-- The application does not execute `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`, or DDL.
-- A database user granted only `SELECT` access is recommended for defense in depth.
+Open `http://localhost:8501`.
 
-## Testing and verification
+## Data pipeline
 
-Checks completed before this correction:
+The pipeline is shown in
+[docs/pipeline/data_pipeline.png](docs/pipeline/data_pipeline.png):
 
-- Docker Compose configuration validation passed.
-- Docker image build passed.
-- Python `compileall` and `pip check` passed in the image.
-- Oracle package and body reported `VALID`; `USER_ERRORS` returned no package compilation errors.
-- Read-only Oracle queries confirmed the current anomaly totals, rule counts, severity counts, audit action counts, and scheduler history.
-- The running Streamlit app returned HTTP 200 at `/` and `/_stcore/health`; the browser rendered the dashboard.
+1. Olist data source
+2. Quality check and database design
+3. Oracle database
+4. Cleaning and loading
+5. Business logic
+6. Rules, security, and auditing
+7. Innovation UI
+8. Final results
 
-The SQL tests under `tests/` now exercise all eight rules, duplicate suppression,
-status updates, payment validation/audit behavior, order constraints, triggers,
-and scheduler configuration. They must be run against a disposable empty
-schema; they have not been executed against the established database.
+### Challenges
 
-Phase VI adds isolated weekday/holiday enforcement, autonomous auditing,
-compound/simple triggers, role separation, SQL injection testing, SQL Trace,
-and TKPROF evidence. Run `database/setup/run_phase6_setup.sql` from the
-repository root, then `tests/run_phase6_tests.sql`.
+- preserving existing data while adding workflow behavior;
+- Oracle role behavior inside definer-rights triggers;
+- deterministic testing of date-dependent rules;
+- separating application-level users from Oracle database users;
+- producing reproducible SQL Trace/TKPROF evidence.
 
-## Verified results
+### Future work
 
-Fresh read-only queries against the connected Oracle database on 2026-12-10 returned:
+- integrate a real external order/payment/shipment system;
+- schedule holiday loading;
+- use identity federation for application users;
+- add notification delivery;
+- run repeated benchmarks with warm and cold caches;
+- add stronger password lifecycle controls.
 
-| Measure | Current value |
-|---|---:|
-| Anomaly flags | 46,719 |
-| Affected orders | 26,000 |
-| Affected sellers | 2,067 |
-| Critical | 930 |
-| High | 33,459 |
-| Medium | 12,330 |
-| Flags with status `new` | 46,719 |
+## Reports and presentation
 
-| Rule | Current flags |
-|---|---:|
-| `ANOM_PAY_MISMATCH` | 930 |
-| `ANOM_LATE_SHIPMENT` | 10,754 |
-| `ANOM_LATE_DELIVERY` | 20,894 |
-| `ANOM_MISSING_DELIVERY` | 1,729 |
-| `ANOM_DUPLICATE_REVIEW` | 243 |
-| `ANOM_MISSING_CATEGORY` | 1,473 |
-| `ANOM_FREIGHT_OUTLIER` | 10,614 |
-| `ANOM_SELLER_RISK` | 82 |
+- Phase VI report:
+  [docs/phase6_report.pdf](docs/phase6_report.pdf)
+- Presentation outline:
+  [docs/presentation/presentation_outline.md](docs/presentation/presentation_outline.md)
+- Final presentation:
+  [docs/presentation/GrpB_20251SEN246_IRAFASHA_E-Commerce_Transaction_Management_presentation.pptx](docs/presentation/GrpB_20251SEN246_IRAFASHA_E-Commerce_Transaction_Management_presentation.pptx)
 
-The earlier audit query returned 46,719 `INSERT` rows and 22,383 legacy
-`UPDATE_SEVERITY` rows. The checked-in source does not define a
-`UPDATE_SEVERITY` producer; do not treat those legacy rows as a current
-application feature.
+## APA references
 
-The scheduler is enabled and scheduled daily. Its history showed a `SUCCEEDED` run on 2026-12-03 with a 21-second duration; this single recorded success does not establish that every daily execution has succeeded. The next scheduled time reported by Oracle was 2026-12-11 02:00 (+02:00).
+Chandola, V., Banerjee, A., & Kumar, V. (2009). Anomaly detection: A survey.
+_ACM Computing Surveys, 41_(3), 1-58.
+https://doi.org/10.1145/1541880.1541882
 
-## Limitations and reconciliation items
+Olist. (2018). _Brazilian E-Commerce Public Dataset by Olist_ [Data set].
+Kaggle. https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce
 
-- The checked-in anomaly package source now contains all eight rules and an investigation-status procedure. Compile it in a disposable schema before applying it to an established database.
-- The checked-in source and test suite must be compiled and executed on a disposable Oracle schema before deployment.
-- Live operation depends on upstream systems continuing to insert or update transaction and anomaly records.
-- The dashboard does not generate anomaly findings itself.
-- A reproducible benchmark is available for a separate disposable schema in [scripts/benchmark_anomaly_detection.py](scripts/benchmark_anomaly_detection.py).
-- The saved dashboard screenshot may reflect older counts. Use the live dashboard or fresh read-only queries for current evidence.
-- Presentation and report assets are generated by [scripts/build_project_artifacts.py](scripts/build_project_artifacts.py).
+Oracle. (2026). _Oracle Database PL/SQL Language Reference_.
+https://docs.oracle.com/en/database/oracle/oracle-database/23/lnpls/
 
-## Suggested demonstration
+Oracle. (2026). _Oracle Database Security Guide_.
+https://docs.oracle.com/en/database/oracle/oracle-database/23/dbseg/
 
-Use the sequence in [docs/presentation/presentation_outline.md](docs/presentation/presentation_outline.md). Keep the demo read-only: show live refresh, rule/severity/status summaries, recent evidence, audit activity, and Docker configuration. Confirm there is no detection or status-update control in the dashboard.
+## Final checklist
+
+- [x] Existing source rows remain unchanged.
+- [x] Workflow records are append-only.
+- [x] Four application roles and SYSTEM actor are seeded.
+- [x] `ORDER_OWNER` and `ORDER_APP` schemas are documented and deployed.
+- [x] Every workflow procedure checks the caller role.
+- [x] State transitions are validated by a transition table.
+- [x] Simple and compound triggers are implemented.
+- [x] Allowed and denied attempts are audited.
+- [x] SQL Trace and TKPROF outputs are included.
+- [x] SQL injection and unprivileged-user tests pass.
+- [x] Innovation UI calls only `WORKFLOW_PKG`.
+- [x] Eight-stage pipeline diagram is included.
+- [x] Ten-slide presentation is included.
+- [x] Phase VI report answers all eight questions.
+- [x] Screenshots show `ECOM_PDB`.
+- [x] Required script headers are present.
