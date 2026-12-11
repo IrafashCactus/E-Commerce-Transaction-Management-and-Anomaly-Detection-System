@@ -1,24 +1,21 @@
 # Proposed analysis and investigation process
 
-## Implemented batch-analysis flow
+## Implemented live read-only flow
 
-1. Load the historical transaction data into the normalized Oracle tables.
-2. Run the eight PL/SQL rules manually through the Streamlit control or by the
-   enabled Oracle Scheduler job.
-3. Insert new findings into `ANOMALY_FLAGS`; record finding inserts in
-   `AUDIT_LOG`.
-4. Review aggregate counts, severity, status, recent order/seller evidence,
-   and audit activity in the dashboard.
+1. Upstream systems insert or update transaction records in Oracle.
+2. Upstream processing generates anomaly findings in `ANOMALY_FLAGS` and audit
+   entries in `AUDIT_LOG`.
+3. The dashboard opens a read-only Oracle transaction and refreshes every 30
+   seconds.
+4. Analysts review aggregate counts, severity, status, recent order/seller
+   evidence, and audit activity without changing the database.
 
-The deployed job is configured daily at 02:00. A single successful scheduler
-run was present in the history checked on 2026-12-10; that is not proof of
-success for every scheduled execution.
+The dashboard does not run the scheduler or the anomaly package. Any scheduled
+or event-driven detection must be performed by an authorized upstream process.
 
-## Not yet implemented
+## Investigation workflow
 
-The current dashboard is read-only apart from the detection action. The
-separate Streamlit pages for order management, payments, shipment delivery,
-seller analysis, investigations, audit-log browsing, and reports are
-placeholders. No implemented dashboard workflow was found for assigning an
-investigator, changing a flag's status, resolving an order, or cancelling an
-order. Those actions must not be represented as working features.
+The dashboard exposes open findings and their current status but does not
+change them. Status updates and investigation notes must be performed by an
+authorized upstream process. This preserves the existing database and keeps
+the dashboard strictly read-only.

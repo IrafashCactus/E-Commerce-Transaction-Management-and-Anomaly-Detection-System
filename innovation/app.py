@@ -1,7 +1,11 @@
 
+import importlib
+
 import streamlit as st
 
 from queries import load_dashboard_data
+
+st_autorefresh = importlib.import_module("streamlit_autorefresh").st_autorefresh
 
 
 # ============================================================
@@ -16,66 +20,16 @@ st.set_page_config(
 
 st.title("🛒 E-Commerce Transaction Management")
 st.caption(
-    "Oracle-powered anomaly analysis for historical e-commerce transactions"
+    "Read-only live monitoring of Oracle e-commerce transaction anomalies"
 )
 
-
-# ============================================================
-# DETECTION ENGINE ACTION
-# ============================================================
-
-st.sidebar.header("Detection Controls")
-
+refresh_seconds = 30
+st_autorefresh(interval=refresh_seconds * 1000, key="live-dashboard-refresh")
+st.sidebar.header("Live Monitoring")
 st.sidebar.caption(
-    "Run the Oracle PL/SQL detection package against the "
-    "available transaction dataset."
+    "The dashboard refreshes every 30 seconds and uses a read-only database "
+    "session. It never inserts, updates, deletes, or runs detection."
 )
-
-if st.sidebar.button(
-    "▶ Run Anomaly Detection",
-    use_container_width=True,
-):
-    connection = None
-    cursor = None
-
-    try:
-        with st.spinner("Running all eight anomaly detection rules..."):
-            from db_connection import get_db_connection
-
-            connection = get_db_connection()
-            cursor = connection.cursor()
-
-            cursor.callproc("ANOMALY_PKG.RUN_ALL_DETECTIONS")
-
-            connection.commit()
-
-        st.sidebar.success("Detection completed and committed.")
-        st.rerun()
-
-    except Exception as error:
-        rollback_succeeded = False
-
-        if connection:
-            try:
-                connection.rollback()
-                rollback_succeeded = True
-            except Exception as rollback_error:
-                st.sidebar.exception(rollback_error)
-
-        if rollback_succeeded:
-            st.sidebar.error("Detection failed. The transaction was rolled back.")
-        else:
-            st.sidebar.error(
-                "Detection failed; the transaction rollback could not be confirmed."
-            )
-        st.sidebar.exception(error)
-
-    finally:
-        if cursor:
-            cursor.close()
-
-        if connection:
-            connection.close()
 
 
 # ============================================================
@@ -118,6 +72,7 @@ st.subheader("📊 System Overview")
 
 overview = dashboard["overview"].iloc[0]
 audit_total = int(dashboard["audit_total"].iloc[0]["TOTAL_ENTRIES"])
+live_status = dashboard["live_status"].iloc[0]
 
 col1, col2, col3, col4 = st.columns(4)
 
@@ -139,6 +94,14 @@ col3.metric(
 col4.metric(
     "Audit Entries",
     f"{audit_total:,}"
+)
+
+st.caption(
+    "Last anomaly: "
+    f"{live_status['LAST_ANOMALY_AT'] or 'No findings'} | "
+    "Last audit: "
+    f"{live_status['LAST_AUDIT_AT'] or 'No audit entries'} | "
+    f"Observed: {live_status['OBSERVED_AT']}"
 )
 
 st.divider()
@@ -168,7 +131,7 @@ rule_totals = rule_totals[
 
 st.dataframe(
     rule_totals,
-    use_container_width=True,
+    width="stretch",
     hide_index=True,
 )
 
@@ -197,7 +160,7 @@ with left:
         )
         st.dataframe(
             severity,
-            use_container_width=True,
+            width="stretch",
             hide_index=True,
         )
     else:
@@ -214,7 +177,7 @@ with right:
         )
         st.dataframe(
             statuses,
-            use_container_width=True,
+            width="stretch",
             hide_index=True,
         )
     else:
@@ -249,7 +212,7 @@ if not recent_flags.empty:
                 "DETAILS",
             ]
         ],
-        use_container_width=True,
+        width="stretch",
         hide_index=True,
         column_config={
             "DETAILS": st.column_config.TextColumn(
@@ -288,7 +251,7 @@ with audit_left:
     if not audit_summary.empty:
         st.dataframe(
             audit_summary,
-            use_container_width=True,
+            width="stretch",
             hide_index=True,
         )
     else:
@@ -302,7 +265,7 @@ with audit_right:
     if not recent_audit.empty:
         st.dataframe(
             recent_audit,
-            use_container_width=True,
+            width="stretch",
             hide_index=True,
         )
     else:
@@ -316,7 +279,8 @@ with audit_right:
 st.divider()
 
 st.caption(
-    "Data source: Historical Olist e-commerce transaction dataset. "
-    "Detection results represent analytical findings, not confirmed fraud. "
+    "Data source: Oracle transaction and anomaly tables. "
+    "The dashboard is read-only; upstream systems are responsible for "
+    "transaction ingestion and anomaly generation. "
     "Database: Oracle AI Database 26ai Free."
 )

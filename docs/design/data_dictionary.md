@@ -96,7 +96,7 @@
 | seller_id | VARCHAR | No (FK) | No | Links to sellers (only for seller-level flags) |
 | rule_code | VARCHAR | Yes | No | e.g., ANOM_PAY_MISMATCH |
 | severity | VARCHAR | Yes | No | CRITICAL, HIGH, MEDIUM (values verified in the deployed findings) |
-| status | VARCHAR | Yes | No | new, resolved, closed |
+| status | VARCHAR | Yes | No | new, investigating, resolved, closed |
 | detected_at | TIMESTAMP | Yes | No | When flag was raised |
 | resolved_at | TIMESTAMP | No | No | When flag was closed |
 | previous_order_status | VARCHAR | No | No | Status before on_hold |
@@ -107,7 +107,7 @@
 | :--- | :--- | :--- | :--- | :--- |
 | audit_id | NUMBER | Yes (PK) | Yes | Auto-increment ID |
 | table_name | VARCHAR | Yes | No | Table that was changed |
-| action | VARCHAR | Yes | No | INSERT, UPDATE, DELETE |
+| action | VARCHAR | Yes | No | INSERT, UPDATE, DELETE, UPDATE_STATUS |
 | ref_id | VARCHAR | No | No | Primary key of affected row |
 | user_id | VARCHAR | No | No | Database user |
 | details | VARCHAR | No | No | Description of change |

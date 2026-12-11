@@ -6,31 +6,28 @@
 
 - E-commerce data spans orders, line items, payments, products, sellers,
   delivery, and reviews.
-- This project applies explainable database rules to historical Olist data.
-- Clarify that it is retrospective analysis, not live production monitoring.
+- This project presents live Oracle transaction and anomaly records.
+- Clarify that ingestion and anomaly generation happen upstream; the dashboard
+  is read-only.
 
 ### 2. Project objectives
 
-- Store the related data in a normalized Oracle schema.
-- Detect unusual patterns using PL/SQL.
-- Persist findings and audit information.
-- Present verified summaries in Streamlit and deploy the dashboard with
+- Consume transaction and anomaly records from Oracle.
+- Present live summaries in Streamlit.
+- Preserve the database by using read-only transactions and SELECT-only queries.
+- Deploy the dashboard with
   Docker Compose.
 
 ### 3. Dataset and methodology
 
-- Identify the Olist public Brazilian e-commerce dataset and its 2016-2018
-  period.
-- Explain raw CSV checks and derived order/geolocation preparation files.
-- State that the connected database's latest purchase timestamp is
-  2018-10-17.
-- Explain the historical/manual load process and its reproducibility gaps.
+- Explain that the dashboard does not load or rewrite source data.
+- Describe the upstream transaction and anomaly ingestion boundary.
 
 ### 4. System architecture
 
 - Walk through CSV preparation, Oracle PDB `ecom_pdb`, `ANOMALY_PKG`,
   `ANOMALY_FLAGS`, `AUDIT_LOG`, the scheduler, Streamlit, and Docker.
-- Use a current diagram only after the empty architecture PNG is regenerated.
+- Use the generated architecture and pipeline diagrams.
 
 ### 5. Database design
 
@@ -43,10 +40,9 @@
 
 - Explain the package entry point `ANOMALY_PKG.RUN_ALL_DETECTIONS`.
 - Describe the use of `NOT EXISTS` before inserting a matching finding.
-- Explain that the package does not commit; the application commits after
-  success and attempts rollback after failure.
-- Disclose that the checked-in package body is out of sync with the deployed
-  valid package and must not be used to recreate it until reconciled.
+- Explain that the dashboard never runs or commits the detection package.
+- Explain that the checked-in package source contains all eight rules and
+  should be compiled in a disposable schema before deployment.
 
 ### 7. The eight anomaly rules
 
@@ -68,17 +64,17 @@ Explain that these rules identify analytical findings, not confirmed fraud.
 - Show how new flags are written to `ANOMALY_FLAGS` and insert events to
   `AUDIT_LOG`.
 - Mention the payment audit trigger.
-- Current dashboard status is read-only; assigning or resolving investigations
-  is not implemented.
-- `UPDATE_SEVERITY` audit rows exist in the database, but their producer was
-  not found in checked-in sources.
+- Demonstrate current status visibility for open findings.
+- Explain that status updates are performed upstream and are not available in
+  the dashboard.
 
 ### 9. Streamlit dashboard
 
-- Demonstrate KPIs, rule counts, severity, status, recent order/seller
+- Demonstrate automatic 30-second refresh, KPIs, rule counts, severity,
+  status, recent order/seller
   evidence, and audit activity.
-- Distinguish implemented `innovation/app.py` from the placeholder additional
-  pages.
+- Show the implemented order, payment, shipment, anomaly, seller,
+  investigation, audit, and report pages.
 - Use the live dashboard, not the old saved screenshot.
 
 ### 10. Docker deployment
@@ -106,22 +102,21 @@ Use the fresh read-only results checked on 2026-12-10:
 
 ### 12. Limitations and future improvements
 
-- Reconcile the deployed PL/SQL source with the checked-in package body.
-- Create safe, reproducible data loading and read-only verification scripts.
-- Replace placeholder app pages, services, queries, and tests if those
-  features are required.
-- Add concurrency-safe duplicate protection and a controlled performance
-  evaluation on a disposable database.
-- Regenerate empty diagrams, screenshots, and presentation/report artifacts.
+- Compile and validate the checked-in PL/SQL source in a disposable schema.
+- Run the SQL test suite on a disposable database.
+- Report benchmark results from the disposable-schema timing script, including
+  iteration count and host/database details.
+- Add named-user investigation assignment if required by a future scope.
 
 ## Safe demonstration sequence
 
 1. Confirm Oracle and the already-running dashboard are available. If port
    8501 is already occupied by the existing application, reuse it rather than
    starting a second Compose stack.
-2. Open `http://localhost:8501`. Do not click **Run Anomaly Detection**.
-3. Show the overview totals and explain that they describe historical Olist
-   data, not live transactions.
+2. Open `http://localhost:8501`. Confirm that the dashboard is read-only and
+   does not expose a detection action.
+3. Show the live refresh timestamp, overview totals, and explain that the
+   dashboard only reads upstream-managed records.
 4. Show the eight rule counts, severity distribution, and investigation
    status.
 5. Show recent findings. Scroll the table horizontally to demonstrate order,
@@ -131,11 +126,11 @@ Use the fresh read-only results checked on 2026-12-10:
    and package validity. Do not execute the job or package.
 8. Show the Docker configuration and environment-variable names, keeping
    `.env` contents hidden.
-9. Close by stating the current limitations and the fact that no detection
-   rerun was used to prepare the demo.
+9. Close by stating that the dashboard is read-only and that upstream systems
+   own transaction ingestion and anomaly generation.
 
 ## Presentation artifact status
 
-This outline is the prepared presentation content. The existing
-`docs/presentation/final_presentation.pptx` and `docs/phase6_report.pdf` are
-zero-byte files and are not usable presentation/report deliverables.
+The presentation and report are generated by
+`scripts/build_project_artifacts.py`. Re-run the script after changing the
+presentation content.

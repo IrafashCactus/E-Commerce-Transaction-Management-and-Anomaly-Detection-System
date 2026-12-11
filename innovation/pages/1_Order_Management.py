@@ -15,4 +15,4 @@ except Exception as error:
     st.stop()
 
 st.metric("Orders displayed", f"{len(orders):,}")
-st.dataframe(orders, use_container_width=True, hide_index=True)
+st.dataframe(orders, width="stretch", hide_index=True)

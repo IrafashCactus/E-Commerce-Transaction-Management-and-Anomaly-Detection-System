@@ -1,8 +1,8 @@
 import pandas as pd
-import os
+from pathlib import Path
 
-# Set the path to your raw data folder
-RAW_DIR = "D:\\E-Commerce-Transaction-Management-and-Anomaly-Detection-System\\data\\raw"
+ROOT = Path(__file__).resolve().parents[1]
+RAW_DIR = ROOT / "data" / "raw"
 
 # Dictionary mapping table names to their exact CSV filenames
 FILES = {
@@ -24,8 +24,8 @@ print("=====================================================\n")
 # 1. Check if files exist and count rows
 print("--- 1. ROW COUNTS ---")
 for name, f in FILES.items():
-    path = os.path.join(RAW_DIR, f)
-    if os.path.exists(path):
+    path = RAW_DIR / f
+    if path.exists():
         df = pd.read_csv(path)
         print(f"{name:15s} : {len(df):>7} rows | {len(df.columns):>2} columns")
     else:
@@ -33,8 +33,8 @@ for name, f in FILES.items():
 
 print("\n--- 2. MISSING VALUES (Top issues only) ---")
 for name, f in FILES.items():
-    path = os.path.join(RAW_DIR, f)
-    if not os.path.exists(path): continue
+    path = RAW_DIR / f
+    if not path.exists(): continue
     df = pd.read_csv(path)
     miss = df.isna().sum()
     miss = miss[miss > 0]
@@ -45,8 +45,8 @@ for name, f in FILES.items():
 
 print("\n--- 3. DUPLICATE FULL ROWS ---")
 for name, f in FILES.items():
-    path = os.path.join(RAW_DIR, f)
-    if not os.path.exists(path): continue
+    path = RAW_DIR / f
+    if not path.exists(): continue
     df = pd.read_csv(path)
     dupes = df.duplicated().sum()
     if dupes > 0:
@@ -54,9 +54,9 @@ for name, f in FILES.items():
 
 print("\n--- 4. THE 4 CRITICAL CHECKS (For Phase 1 & 2 Defense) ---")
 try:
-    payments = pd.read_csv(os.path.join(RAW_DIR, "olist_order_payments_dataset.csv"))
-    items = pd.read_csv(os.path.join(RAW_DIR, "olist_order_items_dataset.csv"))
-    orders = pd.read_csv(os.path.join(RAW_DIR, "olist_orders_dataset.csv"))
+    payments = pd.read_csv(RAW_DIR / "olist_order_payments_dataset.csv")
+    items = pd.read_csv(RAW_DIR / "olist_order_items_dataset.csv")
+    orders = pd.read_csv(RAW_DIR / "olist_orders_dataset.csv")
     
     # Check 1: Non-positive payments
     nonpos = (payments["payment_value"] <= 0).sum()
@@ -92,7 +92,7 @@ except Exception as e:
 
 print("\n--- 5. STATUS EXCLUSIONS (For ANOM_LATE_SHIPMENT) ---")
 try:
-    o = pd.read_csv(os.path.join(RAW_DIR, "olist_orders_dataset.csv"))
+    o = pd.read_csv(RAW_DIR / "olist_orders_dataset.csv")
     status_counts = o["order_status"].value_counts()
     print("Order Statuses in Olist:")
     for status, count in status_counts.items():
@@ -102,7 +102,7 @@ except Exception as e:
 
 print("\n--- 6. DELIVERY CHECKS ---")
 try:
-    o = pd.read_csv(os.path.join(RAW_DIR, "olist_orders_dataset.csv"))
+    o = pd.read_csv(RAW_DIR / "olist_orders_dataset.csv")
     deliv = o[(o.order_status=="delivered") & (o.order_delivered_customer_date.isna())]
     print(f"Orders marked 'delivered' but missing delivery date: {len(deliv)}")
 

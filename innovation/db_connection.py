@@ -17,11 +17,17 @@ def get_db_connection() -> oracledb.Connection:
             "Database password is not configured. Set DB_PASS before starting."
         )
 
-    return oracledb.connect(
+    connection = oracledb.connect(
         user=os.getenv("DB_USER", "irafasha"),
         password=password,
         dsn=os.getenv("DB_DSN", "host.docker.internal:1521/ecom_pdb"),
     )
+    cursor = connection.cursor()
+    try:
+        cursor.execute("SET TRANSACTION READ ONLY")
+    finally:
+        cursor.close()
+    return connection
 
 
 def fetch_dataframe(

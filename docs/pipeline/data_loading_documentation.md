@@ -10,9 +10,7 @@ latest purchase timestamp observed in the connected Oracle database is
 ## Preparation files
 
 - `scripts/data_check.py` reports raw CSV row counts, missing values,
-  duplicates, payment mismatches, and delivery checks. It contains a
-  machine-specific absolute data path and should be made portable before
-  reuse on another machine.
+  duplicates, payment mismatches, and delivery checks.
 - `scripts/clean_orders.py` normalizes the order timestamp columns and writes
   `data/raw/olist_orders_dataset_clean.csv`.
 - `scripts/clean_geolocation.py` groups raw geolocation rows by ZIP prefix,
@@ -22,27 +20,43 @@ latest purchase timestamp observed in the connected Oracle database is
 These scripts were inspected but not run during verification; source files
 and database records were left unchanged.
 
-## Historical loading method
+## Reproducible loading
 
-The repository records that most source tables were loaded through Oracle
-SQL Developer's Data Import Wizard. Reviews were handled by
-`scripts/load_reviews.py`, which uses Python and `python-oracledb`.
-`database/setup/04_load_data.sql` is a note describing this process, not a
-reproducible loader. There is no single script that creates and reloads all
-nine source tables from the CSV files.
+`scripts/load_data.py` validates the nine CSV files, loads them in
+dependency order with `executemany`, commits once, and verifies expected
+row counts and order-item relationships. It requires `DB_USER`, `DB_PASS`,
+and `DB_DSN`.
+
+```powershell
+python scripts/load_data.py --verify-only
+python scripts/load_data.py --reset
+```
+
+The `--reset` flag is intentionally required before any table is deleted.
+The loader rolls back the complete transaction if an insert or verification
+fails. `scripts/load_reviews.py` remains as a backward-compatible entry point
+to the same loader; it no longer truncates or silently skips rows by itself.
 
 ## Important safety warning
 
-`scripts/load_reviews.py` truncates `REVIEWS` before inserting CSV rows and
-continues after individual row errors. It is destructive and can leave an
-incomplete load. Do not run it against the established database without
-explicit authorization and a reviewed recovery plan. The connection
-password is read from the `DB_PASS` environment variable; do not put a
-credential back into the script.
+Do not run `--reset` against an established database without explicit
+authorization and a reviewed recovery plan. The connection password is read
+from `DB_PASS`; do not put a credential into the script.
 
 ## Verification status and gaps
 
-`database/setup/05_verify.sql` is currently a placeholder, and the tests do
-not verify loaded row counts. Use read-only SQL queries to verify table
-counts and relationships after any separately authorized load. Do not use
-the dashboard's detection button as a data-loading test.
+`database/setup/05_verify.sql` verifies expected source-table counts and
+order-item relationships. The Python loader performs the same checks after
+a load. Do not use the dashboard's detection button as a data-loading test.
+
+## Performance benchmark
+
+Run `scripts/benchmark_anomaly_detection.py` only against a disposable schema:
+
+```powershell
+python scripts/benchmark_anomaly_detection.py --confirm-disposable --iterations 3
+```
+
+The script clears anomaly findings and their audit rows before each measured
+run, commits each run, and reports minimum, median, and maximum elapsed time.
+It does not benchmark an established database.

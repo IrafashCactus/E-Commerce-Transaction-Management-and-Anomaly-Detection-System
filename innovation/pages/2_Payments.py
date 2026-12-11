@@ -17,4 +17,4 @@ except Exception as error:
 if payments.empty:
     st.info("No orders with both payment and item records were found.")
 else:
-    st.dataframe(payments, use_container_width=True, hide_index=True)
+    st.dataframe(payments, width="stretch", hide_index=True)

@@ -3,6 +3,7 @@ SET SERVEROUTPUT ON;
 
 DECLARE
     v_count NUMBER;
+    v_invalid_accepted BOOLEAN := FALSE;
 BEGIN
     SELECT COUNT(*)
     INTO v_count
@@ -29,13 +30,20 @@ BEGIN
             TIMESTAMP '2020-01-01 00:00:00',
             TIMESTAMP '2020-01-05 00:00:00'
         );
-        RAISE_APPLICATION_ERROR(-20041, 'Invalid customer reference was accepted');
+        v_invalid_accepted := TRUE;
     EXCEPTION
         WHEN OTHERS THEN
-            IF SQLCODE NOT IN (-2291, -20041) THEN
+            IF SQLCODE != -2291 THEN
                 RAISE;
             END IF;
     END;
+
+    IF v_invalid_accepted THEN
+        RAISE_APPLICATION_ERROR(
+            -20041,
+            'Invalid customer reference was accepted'
+        );
+    END IF;
 
     INSERT INTO customers (
         customer_id,

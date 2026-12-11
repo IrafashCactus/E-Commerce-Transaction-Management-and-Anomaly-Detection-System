@@ -1,0 +1,156 @@
+
+TKPROF: Release 23.0.0.0.0 - Development on Fri Dec 11 09:47:51 2026
+
+Copyright (c) 1982, 2026, Oracle and/or its affiliates.  All rights reserved.
+
+Trace file: C:\APP\ATLAS\PRODUCT\26AI\diag\rdbms\free\free\trace\free_ora_2480.trc
+Trace file version:
+   Version 23.26.3.0.0
+   Build label:    RDBMS_23.26.3.0.0DBRU_WINDOWS.X64_260704
+Sort options: default
+
+********************************************************************************
+count    = number of times OCI procedure was executed
+cpu      = cpu time in seconds executing 
+elapsed  = elapsed time in seconds executing
+disk     = number of physical reads of buffers from disk
+query    = number of buffers gotten for consistent read
+current  = number of buffers gotten in current mode (usually for update)
+rows     = number of rows processed by the fetch or execute call
+********************************************************************************
+
+SQL ID: 8dk7wd9m5axhz Plan Hash: 3815945444
+
+INSERT INTO PHASE6_PROTECTED_RECORDS (RECORD_VALUE) SELECT 'TRACE DENIED ' || 
+  LPAD(LEVEL, 4, '0') FROM DUAL CONNECT BY LEVEL <= 1000
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.01       0.02          0          2          0           0
+Execute      1      0.00       0.00          0          1          0           0
+Fetch        0      0.00       0.00          0          0          0           0
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        2      0.02       0.02          0          3          0           0
+
+Misses in library cache during parse: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 135     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         0          0          0  LOAD TABLE CONVENTIONAL  PHASE6_PROTECTED_RECORDS (cr=0 pr=0 pw=0 time=0 us starts=1 direct read=0 direct write=0)
+         0          0          0   SEQUENCE  ISEQ$$_74443 (cr=0 pr=0 pw=0 time=0 us starts=0 direct read=0 direct write=0)
+         0          0          0    CONNECT BY WITHOUT FILTERING (cr=0 pr=0 pw=0 time=0 us starts=0 direct read=0 direct write=0)
+         0          0          0     FAST DUAL  (cr=0 pr=0 pw=0 time=0 us starts=0 direct read=0 direct write=0 cost=2 size=0 card=1)
+
+
+Elapsed times include waiting on following events:
+  Event waited on                             Times   Max. Wait  Total Waited
+  ----------------------------------------   Waited  ----------  ------------
+  Allocate PGA memory from OS                     1        0.00          0.00
+********************************************************************************
+
+SQL ID: 4px23nav1prru Plan Hash: 547968434
+
+INSERT INTO PHASE6_AUDIT_LOG ( USER_NAME, TABLE_NAME, OPERATION, RESULT, 
+  DETAILS, SESSION_ID ) 
+VALUES
+ ( USER, :B5 , :B4 , :B3 , CASE WHEN :B2 IS NOT NULL THEN 'RUN_ID=' || :B2 || 
+  '; ' || :B1 ELSE :B1 END, SYS_CONTEXT('USERENV', 'SID') )
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.00       0.00          0          0          0           0
+Execute      1      0.00       0.00          0          1          9           1
+Fetch        0      0.00       0.00          0          0          0           0
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        2      0.00       0.00          0          1          9           1
+
+Misses in library cache during parse: 0
+Optimizer mode: ALL_ROWS
+Parsing user id: 135     (recursive depth: 2)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         0          0          0  LOAD TABLE CONVENTIONAL  PHASE6_AUDIT_LOG (cr=1 pr=0 pw=0 time=806 us starts=1 direct read=0 direct write=0)
+         1          1          1   SEQUENCE  ISEQ$$_74440 (cr=0 pr=0 pw=0 time=189 us starts=1 direct read=0 direct write=0)
+
+********************************************************************************
+
+SQL ID: 8ggw94h7mvxd7 Plan Hash: 0
+
+COMMIT
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        2      0.00       0.00          0          0          0           0
+Execute      2      0.00       0.00          0          0          1           0
+Fetch        0      0.00       0.00          0          0          0           0
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        4      0.00       0.00          0          0          1           0
+
+Misses in library cache during parse: 0
+Parsing user id: 135     (recursive depth: 1)
+
+
+
+********************************************************************************
+
+OVERALL TOTALS FOR ALL NON-RECURSIVE STATEMENTS
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        0      0.00       0.00          0          0          0           0
+Execute      0      0.00       0.00          0          0          0           0
+Fetch        0      0.00       0.00          0          0          0           0
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        0      0.00       0.00          0          0          0           0
+
+Misses in library cache during parse: 0
+
+Elapsed times include waiting on following events:
+  Event waited on                             Times   Max. Wait  Total Waited
+  ----------------------------------------   Waited  ----------  ------------
+  Allocate UGA memory from OS                     1        0.00          0.00
+  Allocate PGA memory from OS                     1        0.00          0.00
+
+
+OVERALL TOTALS FOR ALL RECURSIVE STATEMENTS
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        6      0.02       0.02          0          2          0           0
+Execute      6      0.01       0.01          0          2         10           1
+Fetch        2      0.00       0.00          0          2          0           1
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total       14      0.03       0.03          0          6         10           2
+
+Misses in library cache during parse: 1
+
+Elapsed times include waiting on following events:
+  Event waited on                             Times   Max. Wait  Total Waited
+  ----------------------------------------   Waited  ----------  ------------
+  Allocate UGA memory from OS                     5        0.00          0.00
+
+    3  user  SQL statements in session.
+    2  internal SQL statements in session.
+    5  SQL statements in session.
+********************************************************************************
+Trace file: C:\APP\ATLAS\PRODUCT\26AI\diag\rdbms\free\free\trace\free_ora_2480.trc
+Trace file compatibility: 12.2.0.0
+Sort options: default
+
+       1  session in tracefile.
+       3  user  SQL statements in trace file.
+       2  internal SQL statements in trace file.
+       5  SQL statements in trace file.
+       5  unique SQL statements in trace file.
+     183  lines in trace file.
+       0  elapsed seconds in trace file.
+
+

@@ -1,23 +1,36 @@
-# Performance analysis status
+# Phase VI performance analysis
 
-## Evidence available
+## Trace evidence
 
-No controlled performance benchmark, load test, or reproducible timing
-analysis is present in the repository. The Oracle Scheduler history inspected
-on 2026-12-10 contained one successful `JOB_NIGHTLY_ANOMALY` run with a
-reported duration of 21 seconds. This is one observed execution, not a
-benchmark or a guarantee of future runtime.
+Two transactions were traced with `DBMS_SESSION.SESSION_TRACE_ENABLE` and
+formatted with TKPROF:
 
-The anomaly package includes grouped SQL for seller/order-level rules and a
-`NOT EXISTS` check before inserting a flag. Other rules iterate over orders
-and call PL/SQL functions. Do not describe the whole package as fully
-set-based without reconciling the checked-in source with the deployed
-package.
+- `trace/tkprof/allowed_transaction.txt`
+- `trace/tkprof/denied_transaction.txt`
 
-## Recommended evaluation
+Both transactions attempted to insert 1,000 rows into
+`PHASE6_PROTECTED_RECORDS`. The allowed weekend transaction inserted 1,000
+rows. The denied weekday transaction inserted zero rows because the compound
+trigger rejected the statement before row processing.
 
-For a defensible performance study, record the Oracle version and host
-resources, run only against a disposable database copy, capture SQL
-execution plans and elapsed time, repeat measurements, and report dataset
-size and cache conditions. Do not rerun detection on the established
-submission database just to create benchmark numbers.
+## TKPROF comparison
+
+| Measure | Allowed | Denied |
+|---|---:|---:|
+| Recursive parse calls | 31 | 6 |
+| Recursive execute calls | 200 | 6 |
+| Recursive fetch calls | 326 | 2 |
+| Recursive CPU seconds | 0.48 | 0.03 |
+| Recursive elapsed seconds | 0.67 | 0.03 |
+| Rows processed | 1,004 | 2 |
+
+The denied transaction still performs parsing and audit work, but it avoids
+the protected-table insert and sequence generation. The allowed transaction
+uses more buffers and processes more rows.
+
+## Improvement
+
+Keep the compound trigger for statement-level enforcement, retain the
+holiday primary-key lookup, and repeat the test with warm/cold caches and
+larger datasets before changing production tuning. The current measurements
+are a focused correctness comparison, not a production throughput benchmark.

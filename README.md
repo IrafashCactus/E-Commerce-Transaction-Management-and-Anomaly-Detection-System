@@ -2,9 +2,9 @@
 
 ## Project overview
 
-This academic project models and analyzes the historical Brazilian Olist e-commerce dataset using Oracle AI Database 26ai Free, SQL/PL/SQL, Python, Streamlit, and Docker. It normalizes transaction data into relational tables, applies database-side rules to identify unusual records, stores findings in `ANOMALY_FLAGS`, and records related activity in `AUDIT_LOG`.
+This project provides a live, read-only monitoring dashboard over Oracle transaction and anomaly tables. It displays current orders, payments, shipment and delivery status, anomaly findings, seller risk, and audit activity without modifying the database. Transaction ingestion and anomaly generation remain the responsibility of upstream systems.
 
-This is a retrospective analysis of historical data, not a live production transaction-monitoring service. The latest purchase timestamp in the connected database is 2018-10-17.
+The dashboard refreshes every 30 seconds and uses an Oracle read-only session. The existing database is never changed by the application.
 
 ## Problem statement and objectives
 
@@ -13,17 +13,17 @@ E-commerce order, payment, product, seller, delivery, and review data are distri
 The project objectives are to:
 
 1. Organize the supplied CSV data in a relational Oracle schema.
-2. Express explainable anomaly rules in PL/SQL.
-3. Persist findings with rule, severity, status, order/seller reference, timestamp, and evidence.
-4. Preserve an audit trail for anomaly inserts and selected data changes.
-5. Provide a Streamlit dashboard for reviewing summary counts, rule distribution, recent findings, and audit activity.
+2. Present live transaction and anomaly data through a read-only dashboard.
+3. Show findings with rule, severity, status, order/seller reference, timestamp, and evidence.
+4. Preserve visibility of the upstream audit trail.
+5. Provide live summary counts, rule distribution, recent findings, and audit activity.
 6. Demonstrate deployment of the dashboard using Docker Compose.
 
 ## Dataset and methodology
 
 The source is the public Brazilian E-Commerce dataset by Olist on Kaggle. Its records span 2016-2018. See [the dataset card](data/dataset_card.md) for source checks and known quality issues.
 
-The raw CSV files are retained under `data/raw/`. Derived files include a timestamp-normalized orders file and geolocation data aggregated by ZIP prefix. The repository does not currently contain a reproducible, end-to-end loader for every source table; the documented historical workflow used SQL Developer imports and a Python helper for reviews. See [data-loading documentation](docs/pipeline/data_loading_documentation.md) before considering any reload.
+The raw CSV files are retained under `data/raw/`. Derived files include a timestamp-normalized orders file and geolocation data aggregated by ZIP prefix. The repository includes a reproducible, transactional CSV loader in [scripts/load_data.py](scripts/load_data.py). It validates source columns and counts, loads tables in dependency order, and requires `--reset` before truncating existing data. See [data-loading documentation](docs/pipeline/data_loading_documentation.md).
 
 ## Architecture
 
@@ -45,7 +45,7 @@ Streamlit dashboard (innovation/app.py)
 Docker Compose on host port 8501
 ```
 
-The ERD is available at [docs/design/erd.png](docs/design/erd.png). The architecture and pipeline PNG files are currently empty; the text diagram above describes the verified implementation.
+The ERD is available at [docs/design/erd.png](docs/design/erd.png). Current architecture and pipeline diagrams are stored under [docs/design/](docs/design/) and [docs/pipeline/](docs/pipeline/).
 
 ## Database structure
 
@@ -57,7 +57,7 @@ The schema has eleven tables:
 | Findings | `ANOMALY_FLAGS` | One row per recorded order- or seller-level finding |
 | Audit | `AUDIT_LOG` | Timestamped activity records and finding-insert history |
 
-Primary and foreign keys are defined in [database/setup/02_create_tables.sql](database/setup/02_create_tables.sql). The separate constraints/indexes script is a note, not an executable index migration. The [data dictionary](docs/design/data_dictionary.md) describes the logical schema.
+Primary and foreign keys are defined in [database/setup/02_create_tables.sql](database/setup/02_create_tables.sql). [database/setup/03_create_constraints_indexes.sql](database/setup/03_create_constraints_indexes.sql) creates reporting indexes and a unique natural-key index. The [data dictionary](docs/design/data_dictionary.md) describes the logical schema.
 
 ## Anomaly detection rules
 
@@ -74,21 +74,21 @@ The deployed `ANOMALY_PKG` currently implements eight rules. The live package so
 | `ANOM_FREIGHT_OUTLIER` | Medium | An item's freight value exceeds the implementation threshold of BRL 33.255. Findings are grouped by order and seller. |
 | `ANOM_SELLER_RISK` | High | A seller's late-shipment rate is at or above the 90th percentile among sellers with at least 20 eligible seller-order pairs. |
 
-The package checks for an existing finding with the same rule and order/seller identity before inserting. This is a `NOT EXISTS` check, not a unique constraint on that natural key; simultaneous runs may still require database-level concurrency protection.
+The package checks for an existing finding with the same rule and order/seller identity before inserting. A function-based unique index also protects the natural key, including seller-only findings.
 
 ## Detection and transaction workflow
 
 1. The dashboard reads summary and recent-row data from Oracle.
 2. An analyst can request detection using the sidebar button. The app invokes `ANOMALY_PKG.RUN_ALL_DETECTIONS`.
-3. The package calculates findings and inserts new flags and their `INSERT` audit entries. The package itself does not commit.
-4. The application commits after a successful procedure call and attempts rollback after an exception. It reports when a rollback cannot be confirmed.
-5. The Oracle Scheduler job `JOB_NIGHTLY_ANOMALY` is enabled with a daily `02:00` schedule.
+3. Upstream processing calculates findings and inserts new flags and their `INSERT` audit entries.
+4. The dashboard does not run or commit the package.
+5. The Oracle Scheduler job `JOB_NIGHTLY_ANOMALY` may be managed by the upstream database process.
 
-The button was not used during the verification in this repository handover; no detection job was rerun and no baseline records were modified.
+The dashboard never invokes the detection package, and no baseline records were modified.
 
 ## Audit trail
 
-The package writes an `AUDIT_LOG` `INSERT` row when it adds an anomaly flag. `TRG_AUDIT_PAYMENTS` records payment insert, update, and delete operations. The live database also contains `UPDATE_SEVERITY` audit rows, but their producer was not found in the checked-in source files; document or reconcile that provenance before relying on it as an implemented feature.
+The package writes an `AUDIT_LOG` `INSERT` row when it adds an anomaly flag and a `UPDATE_STATUS` row when an investigation status changes. `TRG_AUDIT_PAYMENTS` records payment insert, update, and delete operations.
 
 ## Streamlit dashboard
 
@@ -100,7 +100,7 @@ The implemented dashboard in [innovation/app.py](innovation/app.py) displays:
 - Audit action summaries and up to 15 recent audit rows.
 - A button to invoke the Oracle detection package.
 
-The files under `innovation/pages/`, `innovation/services/`, `innovation/db_connection.py`, and `innovation/queries.py` are placeholders. Streamlit may show their page names in navigation, but those pages/services are not implemented. Do not describe the project as having functioning order, payment, shipment, seller-analysis, investigation, or reporting sub-pages.
+The Streamlit application includes order, payment, shipment/delivery, anomaly, seller, investigation, audit, and reporting pages. Every page is read-only. Shared database access and queries are implemented in [innovation/db_connection.py](innovation/db_connection.py) and [innovation/queries.py](innovation/queries.py).
 
 ## Docker deployment
 
@@ -125,9 +125,17 @@ DB_DSN=host.docker.internal:1521/ecom_pdb
 
 The root `.gitignore` and `innovation/.dockerignore` exclude `.env`. The application requires `DB_PASS`; it has no default password. Do not run both the root Compose stack and the existing `innovation/docker-compose.yml` stack on port 8501 at the same time.
 
+## Read-only behavior
+
+- The application starts each Oracle transaction with `SET TRANSACTION READ ONLY`.
+- The dashboard does not invoke `ANOMALY_PKG.RUN_ALL_DETECTIONS`.
+- Investigation status changes are not performed by the dashboard.
+- The application does not execute `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`, or DDL.
+- A database user granted only `SELECT` access is recommended for defense in depth.
+
 ## Testing and verification
 
-Checks completed on 2026-12-10:
+Checks completed before this correction:
 
 - Docker Compose configuration validation passed.
 - Docker image build passed.
@@ -136,7 +144,15 @@ Checks completed on 2026-12-10:
 - Read-only Oracle queries confirmed the current anomaly totals, rule counts, severity counts, audit action counts, and scheduler history.
 - The running Streamlit app returned HTTP 200 at `/` and `/_stcore/health`; the browser rendered the dashboard.
 
-The SQL files under `tests/` are not a complete automated test suite: most are placeholders, and `test_anomaly_detection.sql` only inspects package source for `NOT EXISTS`. No full detection run was used as a test.
+The SQL tests under `tests/` now exercise all eight rules, duplicate suppression,
+status updates, payment validation/audit behavior, order constraints, triggers,
+and scheduler configuration. They must be run against a disposable empty
+schema; they have not been executed against the established database.
+
+Phase VI adds isolated weekday/holiday enforcement, autonomous auditing,
+compound/simple triggers, role separation, SQL injection testing, SQL Trace,
+and TKPROF evidence. Run `database/setup/run_phase6_setup.sql` from the
+repository root, then `tests/run_phase6_tests.sql`.
 
 ## Verified results
 
@@ -163,20 +179,23 @@ Fresh read-only queries against the connected Oracle database on 2026-12-10 retu
 | `ANOM_FREIGHT_OUTLIER` | 10,614 |
 | `ANOM_SELLER_RISK` | 82 |
 
-The current audit query returned 46,719 `INSERT` rows and 22,383 `UPDATE_SEVERITY` rows (69,102 total). This differs from an earlier project handover total; the values above are the fresh query results and the `UPDATE_SEVERITY` source still needs documentation.
+The earlier audit query returned 46,719 `INSERT` rows and 22,383 legacy
+`UPDATE_SEVERITY` rows. The checked-in source does not define a
+`UPDATE_SEVERITY` producer; do not treat those legacy rows as a current
+application feature.
 
 The scheduler is enabled and scheduled daily. Its history showed a `SUCCEEDED` run on 2026-12-03 with a 21-second duration; this single recorded success does not establish that every daily execution has succeeded. The next scheduled time reported by Oracle was 2026-12-11 02:00 (+02:00).
 
 ## Limitations and reconciliation items
 
-- The deployed Oracle package is valid and contains all eight rules, but the modified workspace copy [plsql/packages/anomaly_pkg_body.sql](plsql/packages/anomaly_pkg_body.sql) contains only five rule references. Reconcile the checked-in source against the deployed object before using it to recreate or compile the package. Database package files were not changed during this handover.
-- The `NOT EXISTS` duplicate check does not by itself prevent races between simultaneous detection runs.
-- The complete source-data import is not reproducible from the SQL files. `database/setup/04_load_data.sql` documents manual imports; `scripts/load_reviews.py` truncates `REVIEWS` before loading and must not be run against the established database without explicit authorization.
-- Data-loading, query, service, ancillary PL/SQL, and test placeholders remain. There is no reproducible performance benchmark.
-- Several committed presentation assets are empty files, and the saved dashboard screenshot shows older, different counts. Do not use them as evidence of current results.
-- `docs/presentation/final_presentation.pptx` and `docs/phase6_report.pdf` are empty. A current presentation outline and safe demonstration sequence are provided in [docs/presentation/presentation_outline.md](docs/presentation/presentation_outline.md).
-- The root `docker-compose.yml` is currently untracked in Git. Add it to version control if it is intended to be part of the submitted project.
+- The checked-in anomaly package source now contains all eight rules and an investigation-status procedure. Compile it in a disposable schema before applying it to an established database.
+- The checked-in source and test suite must be compiled and executed on a disposable Oracle schema before deployment.
+- Live operation depends on upstream systems continuing to insert or update transaction and anomaly records.
+- The dashboard does not generate anomaly findings itself.
+- A reproducible benchmark is available for a separate disposable schema in [scripts/benchmark_anomaly_detection.py](scripts/benchmark_anomaly_detection.py).
+- The saved dashboard screenshot may reflect older counts. Use the live dashboard or fresh read-only queries for current evidence.
+- Presentation and report assets are generated by [scripts/build_project_artifacts.py](scripts/build_project_artifacts.py).
 
 ## Suggested demonstration
 
-Use the sequence in [docs/presentation/presentation_outline.md](docs/presentation/presentation_outline.md). Keep the demo read-only: show the existing dashboard, rule/severity/status summaries, recent evidence, audit activity, and Docker configuration. Do not press **Run Anomaly Detection** during the demo.
+Use the sequence in [docs/presentation/presentation_outline.md](docs/presentation/presentation_outline.md). Keep the demo read-only: show live refresh, rule/severity/status summaries, recent evidence, audit activity, and Docker configuration. Confirm there is no detection or status-update control in the dashboard.

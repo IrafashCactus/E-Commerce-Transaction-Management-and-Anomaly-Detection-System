@@ -450,14 +450,14 @@ def main() -> None:
     try:
         if args.reset:
             for table in TABLES:
-                cursor.execute(f"TRUNCATE TABLE {table}")
+                cursor.execute(f"DELETE FROM {table}")
 
         for table in TABLES:
             sql, rows = rows_by_table[table]
             load_frame(cursor, table, sql, rows, args.batch_size)
 
-        connection.commit()
         verify(connection)
+        connection.commit()
     except Exception:
         connection.rollback()
         raise

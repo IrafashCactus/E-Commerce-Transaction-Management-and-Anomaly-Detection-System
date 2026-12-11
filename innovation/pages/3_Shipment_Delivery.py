@@ -18,4 +18,4 @@ except Exception as error:
     st.exception(error)
     st.stop()
 
-st.dataframe(delivery, use_container_width=True, hide_index=True)
+st.dataframe(delivery, width="stretch", hide_index=True)

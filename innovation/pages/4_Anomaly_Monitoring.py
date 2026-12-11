@@ -17,4 +17,4 @@ except Exception as error:
 if findings.empty:
     st.info("No anomaly findings are available.")
 else:
-    st.dataframe(findings, use_container_width=True, hide_index=True)
+    st.dataframe(findings, width="stretch", hide_index=True)

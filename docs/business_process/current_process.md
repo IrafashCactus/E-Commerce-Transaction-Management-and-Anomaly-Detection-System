@@ -1,23 +1,20 @@
-# Current process represented by the project
+# Current live monitoring process
 
 ## Context
 
-The project is built around a historical public dataset, not a connection to a
-live store, payment processor, carrier, or customer-support system. The Olist
-records are supplied as CSV files and are loaded into Oracle for retrospective
-analysis.
+The dashboard monitors transaction and anomaly records already present in
+Oracle. It does not connect directly to a store, payment processor, carrier,
+or customer-support system. Those upstream systems own ingestion and anomaly
+generation.
 
 ## Current workflow in this repository
 
-1. Prepare or inspect the CSV files using the scripts under `scripts/`.
-2. Load source tables into the `ecom_pdb` Oracle PDB. The documented historical
-   method used SQL Developer for most tables and a Python helper for reviews.
-3. Run database queries or `ANOMALY_PKG.RUN_ALL_DETECTIONS` against the loaded
-   rows.
-4. Review saved anomaly flags and audit entries through SQL or the Streamlit
-   dashboard.
+1. Upstream systems write transaction records to Oracle.
+2. Upstream processing writes findings and audit entries.
+3. The dashboard opens a read-only transaction and refreshes every 30 seconds.
+4. Analysts review current orders, payments, shipment status, anomaly findings,
+   seller risk, investigations, audit records, and reports.
 
-The repository does not implement a live ingestion integration or an
-end-to-end automated reload. The process diagrams in this project describe an
-academic target workflow and should not be presented as evidence of a
-production integration.
+The dashboard never inserts, updates, deletes, runs detection, or changes
+investigation status. The existing database remains unchanged by the
+application.

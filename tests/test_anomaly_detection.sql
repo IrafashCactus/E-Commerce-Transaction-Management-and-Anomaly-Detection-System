@@ -65,6 +65,10 @@ BEGIN
         SELECT 1 FROM payments
         UNION ALL
         SELECT 1 FROM reviews
+        UNION ALL
+        SELECT 1 FROM anomaly_flags
+        UNION ALL
+        SELECT 1 FROM audit_log
     );
 
     IF v_source_rows <> 0 THEN

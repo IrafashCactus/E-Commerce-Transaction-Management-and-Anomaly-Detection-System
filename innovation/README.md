@@ -1,14 +1,14 @@
-# Streamlit dashboard
+# Live read-only Streamlit dashboard
 
 The implemented dashboard is `app.py`. It connects to the Oracle PDB using
-`python-oracledb` and displays anomaly totals, rule counts, severity, status,
-recent findings, and audit activity. Its sidebar button invokes
-`ANOMALY_PKG.RUN_ALL_DETECTIONS`; use it only when a detection run is
-authorized.
+`python-oracledb`, opens a read-only transaction, refreshes every 30 seconds, and
+displays anomaly totals, rule counts, severity, status, recent findings, and
+audit activity. It never runs detection or modifies database records.
 
-The additional page files under `pages/`, service files under `services/`,
-`db_connection.py`, and `queries.py` are placeholders. The navigation labels
-do not mean those pages are implemented.
+The application includes order, payment, shipment/delivery, anomaly,
+seller-analysis, investigation, audit-log, and reporting pages. All pages are
+read-only. Shared database access and query definitions are in
+`db_connection.py` and `queries.py`.
 
 ## Configure and run with Docker
 
@@ -16,7 +16,7 @@ Create `innovation/.env` locally:
 
 ```dotenv
 DB_USER=irafasha
-DB_PASS=<your Oracle password>
+DB_PASS=admin
 DB_DSN=host.docker.internal:1521/ecom_pdb
 ```
 
@@ -36,7 +36,7 @@ resolve that port conflict before starting this Compose project.
 
 ## Data and limitations
 
-The dashboard analyzes the historical Olist dataset (latest purchase date
-2018-10-17); it is not a live production monitoring feed. The database-side
-package and its current results are documented in the repository-root
-`README.md`. Do not rerun detection merely to test the dashboard.
+The dashboard monitors records that upstream systems place in the Oracle
+tables. It does not ingest transactions or generate findings. The database
+user should be granted only the minimum `SELECT` privileges needed by the
+dashboard.

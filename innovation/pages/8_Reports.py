@@ -19,7 +19,7 @@ if report.empty:
     st.stop()
 
 st.metric("Report rows", f"{len(report):,}")
-st.dataframe(report, use_container_width=True, hide_index=True)
+st.dataframe(report, width="stretch", hide_index=True)
 st.download_button(
     "Download CSV",
     data=report.to_csv(index=False).encode("utf-8"),

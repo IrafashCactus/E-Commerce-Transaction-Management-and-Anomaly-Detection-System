@@ -14,4 +14,4 @@ except Exception as error:
     st.exception(error)
     st.stop()
 
-st.dataframe(audit, use_container_width=True, hide_index=True)
+st.dataframe(audit, width="stretch", hide_index=True)

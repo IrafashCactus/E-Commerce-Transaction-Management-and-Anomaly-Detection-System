@@ -18,4 +18,4 @@ if sellers.empty:
     st.info("No eligible seller delivery records were found.")
 else:
     st.bar_chart(sellers.set_index("SELLER_ID")["LATE_RATE"])
-    st.dataframe(sellers, use_container_width=True, hide_index=True)
+    st.dataframe(sellers, width="stretch", hide_index=True)
