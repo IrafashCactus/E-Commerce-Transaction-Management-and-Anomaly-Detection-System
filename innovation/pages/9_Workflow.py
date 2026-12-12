@@ -7,6 +7,7 @@ import hmac
 import os
 
 import streamlit as st
+import oracledb
 
 from workflow_db import (
     call_procedure,
@@ -165,17 +166,25 @@ if actor_role == "CLERK":
             )
             st.success("Workflow case created.")
             st.rerun()
-        except Exception as error:
-            st.error("Workflow action denied.")
-            st.exception(error)
+        except oracledb.DatabaseError as error:
+            error_info = error.args[0] if error.args else error
+            oracle_message = " ".join(
+                (
+                    str(getattr(error_info, "message", error_info)),
+                    str(error),
+                )
+            )
+            if "ORA-20086" in oracle_message:
+                st.error("This order is already in the workflow system.")
+            else:
+                st.error("Could not start the workflow case. Please try again.")
 
 cases = fetch_dataframe(
     """
     SELECT case_id, case_reference, source_order_id, current_state,
            anomaly_count, resolution_count, state_changed_at
     FROM vw_workflow_case_summary
-    ORDER BY CASE WHEN current_state = 'CLOSED' THEN 1 ELSE 0 END,
-             case_id DESC
+    ORDER BY case_id DESC
     FETCH FIRST 100 ROWS ONLY
     """
 )
@@ -184,9 +193,32 @@ if cases.empty:
     st.info("No workflow cases are available.")
     st.stop()
 
-st.subheader("Workflow cases")
-st.caption("Recent cases are listed below; the selector includes up to 100 cases.")
-st.table(cases.head(20))
+st.subheader("Workflow cases by status")
+st.caption("Recent cases are grouped by their current workflow status.")
+
+closed_states = {"CLOSED", "REJECTED"}
+active_cases = cases[~cases["CURRENT_STATE"].isin(closed_states)]
+closed_cases = cases[cases["CURRENT_STATE"].isin(closed_states)]
+
+status_tabs = st.tabs(["Active work", "Closed and rejected"])
+with status_tabs[0]:
+    if active_cases.empty:
+        st.info("No active workflow cases.")
+    else:
+        for state, state_cases in active_cases.groupby("CURRENT_STATE", sort=False):
+            with st.expander(f"{state} ({len(state_cases)})", expanded=True):
+                st.dataframe(state_cases, use_container_width=True, hide_index=True)
+with status_tabs[1]:
+    if closed_cases.empty:
+        st.info("No closed or rejected workflow cases.")
+    else:
+        for state in ("CLOSED", "REJECTED"):
+            state_cases = closed_cases[closed_cases["CURRENT_STATE"] == state]
+            with st.expander(f"{state} ({len(state_cases)})", expanded=True):
+                if state_cases.empty:
+                    st.caption(f"No {state.lower()} cases.")
+                else:
+                    st.dataframe(state_cases, use_container_width=True, hide_index=True)
 
 case_id = st.selectbox(
     "Case",

@@ -192,6 +192,11 @@ CREATE OR REPLACE PACKAGE BODY workflow_pkg AS
                 delivered_customer_date,
                 estimated_delivery_date
             FROM orders
+            WHERE NOT EXISTS (
+                SELECT 1
+                FROM workflow_cases wc
+                WHERE wc.source_order_id = orders.order_id
+            )
             ORDER BY purchase_ts DESC
             FETCH FIRST 100 ROWS ONLY;
     END get_source_orders;
