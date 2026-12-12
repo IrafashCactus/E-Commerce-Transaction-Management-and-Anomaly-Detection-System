@@ -78,9 +78,30 @@ actor_role = users.loc[
     "ROLE_CODE",
 ].iloc[0]
 
+wrong_role_actor = (
+    "user_reviewer" if signed_in_user == "user_clerk" else signed_in_user
+)
+wrong_role_role = users.loc[
+    users["USERNAME"] == wrong_role_actor,
+    "ROLE_CODE",
+].iloc[0]
+if signed_in_user == "user_clerk":
+    wrong_role_explanation = (
+        "CLERK is authorized for START_CASE, so this negative test uses "
+        "user_reviewer (REVIEWER) instead."
+    )
+else:
+    wrong_role_explanation = (
+        f"This test uses the signed-in actor {signed_in_user} "
+        f"({wrong_role_role}) against the CLERK-only START_CASE action."
+    )
+
 st.sidebar.info(f"Selected role: **{actor_role}**")
 
 with st.sidebar.expander("Security demonstration"):
+    st.caption(
+        wrong_role_explanation
+    )
     payload = st.text_input(
         "Order lookup input",
         value="' OR 1=1 --",
@@ -98,11 +119,11 @@ with st.sidebar.expander("Security demonstration"):
         else:
             st.error("Unexpected match.")
 
-    if st.button("Test wrong-role denial"):
+    if st.button(f"Test {wrong_role_role} denial on clerk-only action"):
         try:
             call_procedure(
                 "WORKFLOW_PKG.START_CASE",
-                ["user_reviewer", "NO_ORDER", "Wrong-role demo"],
+                [wrong_role_actor, "NO_ORDER", "Wrong-role demo"],
             )
             st.error("The wrong-role action unexpectedly succeeded.")
         except Exception as error:
@@ -110,10 +131,18 @@ with st.sidebar.expander("Security demonstration"):
             oracle_message = getattr(error_info, "message", str(error_info))
             oracle_message = str(oracle_message).split("ORA-06512:", 1)[0].strip()
             if oracle_message.startswith("ORA-20082:"):
-                st.success("Wrong-role action denied by PL/SQL.")
-                st.caption(oracle_message)
+                if signed_in_user == "user_clerk":
+                    st.success(
+                        "Expected denial: this test deliberately used "
+                        "REVIEWER; your signed-in CLERK account is authorized."
+                    )
+                else:
+                    st.success(
+                        f"Expected denial: {wrong_role_role} cannot start cases. "
+                        "START_CASE requires CLERK."
+                    )
             else:
-                st.error("The wrong-role denial could not be confirmed.")
+                st.error("Could not confirm the expected role denial.")
                 st.caption(oracle_message.splitlines()[0])
 
 if actor_role == "CLERK":
@@ -145,7 +174,8 @@ cases = fetch_dataframe(
     SELECT case_id, case_reference, source_order_id, current_state,
            anomaly_count, resolution_count, state_changed_at
     FROM vw_workflow_case_summary
-    ORDER BY case_id DESC
+    ORDER BY CASE WHEN current_state = 'CLOSED' THEN 1 ELSE 0 END,
+             case_id DESC
     FETCH FIRST 100 ROWS ONLY
     """
 )
@@ -155,7 +185,8 @@ if cases.empty:
     st.stop()
 
 st.subheader("Workflow cases")
-st.dataframe(cases, width="stretch", hide_index=True)
+st.caption("Recent cases are listed below; the selector includes up to 100 cases.")
+st.table(cases.head(20))
 
 case_id = st.selectbox(
     "Case",
@@ -173,6 +204,8 @@ current_state = cases.loc[
 ].iloc[0]
 
 st.caption(f"Current state: **{current_state}**")
+if current_state == "CLOSED":
+    st.info("This case is closed. Select an active case or start a new case above.")
 
 history = fetch_dataframe(
     """
@@ -184,7 +217,7 @@ history = fetch_dataframe(
     """,
     {"case_id": case_id},
 )
-st.dataframe(history, width="stretch", hide_index=True)
+st.table(history)
 
 anomalies = fetch_dataframe(
     """
@@ -199,7 +232,7 @@ anomalies = fetch_dataframe(
 
 if not anomalies.empty:
     st.subheader("Anomalies")
-    st.dataframe(anomalies, width="stretch", hide_index=True)
+    st.table(anomalies)
 
 if actor_role == "SYSTEM" and current_state == "VALIDATION":
     if st.button("Run automatic validation", type="primary"):
