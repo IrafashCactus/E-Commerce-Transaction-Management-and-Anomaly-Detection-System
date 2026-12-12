@@ -102,8 +102,9 @@ running Python on Windows and `host.docker.internal:1521/ecom_pdb` in Docker.
 
 ## Screenshots
 
-Place current screenshots in `innovation/screenshots/`. Every screenshot must
-show the PDB name `ECOM_PDB`.
+Store screenshots in the repository-level `screenshots/` folder, grouped into
+`phase4/`, `phase6/`, `phase7/`, and `dashboard/`. Current database and workflow
+evidence should show the PDB name `ECOM_PDB`.
 
 The required role evidence is:
 

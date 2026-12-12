@@ -224,9 +224,22 @@ with status_tabs[1]:
                 else:
                     st.dataframe(state_cases, use_container_width=True, hide_index=True)
 
+action_states_by_role = {
+    "SYSTEM": {"VALIDATION"},
+    "REVIEWER": {"ANOMALY_REVIEW", "DECISION"},
+    "DELIVERY": {"DELIVERY"},
+    "MANAGER": {"CLOSEOUT"},
+}
+action_states = action_states_by_role.get(actor_role, set())
+eligible_cases = cases[cases["CURRENT_STATE"].isin(action_states)]
+default_case_index = 0
+if not eligible_cases.empty:
+    default_case_index = cases.index.get_loc(eligible_cases.index[0])
+
 case_id = st.selectbox(
     "Case",
     cases["CASE_ID"].tolist(),
+    index=default_case_index,
     format_func=lambda value: (
         f"{value} — "
         f"{cases.loc[cases['CASE_ID'] == value, 'CASE_REFERENCE'].iloc[0]} "

@@ -153,9 +153,12 @@ IRAFASHA_20251SEN246_ECommerce/
 ├── innovation/
 │   ├── README.md
 │   ├── 9_Workflow.py
-│   ├── source files
-│   └── screenshots/
+│   └── source files
 └── screenshots/
+    ├── phase4/
+    ├── phase6/
+    ├── phase7/
+    └── dashboard/
 ```
 
 The repository root is the project folder; the name above is its submission
@@ -325,7 +328,7 @@ Streamlit, and `python-oracledb`.
 - Database API:
   [innovation/workflow_db.py](innovation/workflow_db.py)
 - Screenshots:
-  [innovation/screenshots/](innovation/screenshots/)
+  [screenshots/](screenshots/)
 
 The UI connects as `ORDER_APP`, which has `APP_ROLE`. It can execute
 `WORKFLOW_PKG` and select approved views but cannot directly access source or

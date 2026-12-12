@@ -6,7 +6,6 @@
 from __future__ import annotations
 
 import os
-import shutil
 import subprocess
 from pathlib import Path
 
@@ -208,11 +207,6 @@ def main() -> None:
         outsider_result.stdout.splitlines(),
         SCREENSHOTS / "phase7" / "R10_unprivileged_blocked.png",
     )
-
-    live_source = ROOT / "innovation" / "screenshots" / "workflow_ui.png"
-    live_target = SCREENSHOTS / "phase7" / "live_workflow.png"
-    if live_source.exists():
-        shutil.copy2(live_source, live_target)
 
     print("Generated Phase VI and Phase VII evidence screenshots.")
 
