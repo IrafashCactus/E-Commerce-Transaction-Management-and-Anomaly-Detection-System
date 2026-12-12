@@ -65,6 +65,10 @@ if "workflow_username" not in st.session_state:
     st.stop()
 
 signed_in_user = st.session_state.workflow_username
+signed_in_role = users.loc[
+    users["USERNAME"] == signed_in_user,
+    "ROLE_CODE",
+].iloc[0]
 st.sidebar.success(f"Signed in: **{signed_in_user}**")
 if st.sidebar.button("Sign out"):
     del st.session_state.workflow_username
@@ -146,7 +150,7 @@ with st.sidebar.expander("Security demonstration"):
                 st.error("Could not confirm the expected role denial.")
                 st.caption(oracle_message.splitlines()[0])
 
-if actor_role == "CLERK":
+if signed_in_role == "CLERK" and actor_role == "CLERK":
     st.subheader("Create workflow case")
     orders = fetch_cursor(
         "WORKFLOW_PKG.GET_SOURCE_ORDERS",
@@ -279,7 +283,11 @@ if actor_role == "SYSTEM" and current_state == "VALIDATION":
             st.error("Validation denied.")
             st.exception(error)
 
-if actor_role == "REVIEWER" and current_state == "ANOMALY_REVIEW":
+if (
+    signed_in_role == "REVIEWER"
+    and actor_role == "REVIEWER"
+    and current_state == "ANOMALY_REVIEW"
+):
     unresolved = anomalies[
         anomalies["RESOLUTION"].isna()
     ]
@@ -305,7 +313,11 @@ if actor_role == "REVIEWER" and current_state == "ANOMALY_REVIEW":
                 st.error("Resolution denied.")
                 st.exception(error)
 
-if actor_role == "REVIEWER" and current_state == "DECISION":
+if (
+    signed_in_role == "REVIEWER"
+    and actor_role == "REVIEWER"
+    and current_state == "DECISION"
+):
     decision = st.selectbox(
         "Reviewer decision",
         ["APPROVE", "REJECT", "ESCALATE"],
@@ -322,7 +334,11 @@ if actor_role == "REVIEWER" and current_state == "DECISION":
             st.error("Decision denied.")
             st.exception(error)
 
-if actor_role == "DELIVERY" and current_state == "DELIVERY":
+if (
+    signed_in_role == "DELIVERY"
+    and actor_role == "DELIVERY"
+    and current_state == "DELIVERY"
+):
     note = st.text_area("Delivery confirmation")
     if st.button("Confirm delivery", type="primary"):
         try:
@@ -336,9 +352,10 @@ if actor_role == "DELIVERY" and current_state == "DELIVERY":
             st.error("Delivery action denied.")
             st.exception(error)
 
-if actor_role == "MANAGER" and current_state in (
-    "ESCALATION",
-    "CLOSEOUT",
+if (
+    signed_in_role == "MANAGER"
+    and actor_role == "MANAGER"
+    and current_state == "CLOSEOUT"
 ):
     decision = st.selectbox(
         "Manager decision",
